@@ -67,16 +67,21 @@ ui <- page_navbar(
         ## recorder
         layout_columns(
           col_widths = c(4, 4,4),
-          selectInput("device", "Recorder",  choices = c("AudioMoth", "SongMeter")),
+          selectInput("device", "Recorder",
+                      choices = c("AudioMoth", "SongMeter")),
           textInput("micro", "Ext. Mic.", value = ""),
-          selectInput("model", "AI Model",    choices = c("BirdNET v2.4", "Perch v2"))
+          selectInput("model", "AI Model",
+                      choices = c("BirdNET v2.4", "Perch v2"))
         ),
         ## BirdNET settings
         layout_columns(
           col_widths = c(4, 4, 4),
-          numericInput("min_conf", "Min. Conf.",  value = 0.7,  min = 0,   max = 1,   step = 0.05),
-          numericInput("overlap", "Overlap",     value = 0,    min = 0,   max = 1,   step = 0.1),
-          numericInput("sensitivity", "Sensitivity", value = 1.25, min = 0.5, max = 1.5, step = 0.05)
+          numericInput("min_conf", "Min. Conf.",
+                       value = 0.7,  min = 0,   max = 1,   step = 0.05),
+          numericInput("overlap", "Overlap",
+                       value = 0,    min = 0,   max = 1,   step = 0.1),
+          numericInput("sensitivity", "Sensitivity",
+                       value = 1.25, min = 0.5, max = 1.5, step = 0.05)
         ),
       )
     ),
@@ -87,21 +92,23 @@ ui <- page_navbar(
         col_widths = c(6, 6),
         div(
           tags$label("Archive path", class = "form-label"),
-          shinyDirButton("path2archive", "Select archive directory", "Please select a folder", class = "w-100"),
+          shinyDirButton(
+            "path2archive",
+            "Select archive directory",
+            "Please select a folder", class = "w-100"),
           div(class = "mt-2 p-2 bg-light rounded text-monospace text-break",
               style = "font-size: 0.9rem; min-height: 40px;",
               textOutput("path2archive_display"))
         ),
         div(
           tags$label("Database path (.xlsx)", class = "form-label"),
-          shinyFilesButton("db", "Select database (db.xlsx)", "Please select the database file",
-                           multiple = FALSE, class = "w-100"),
+          shinyFilesButton(
+            "db", "Select database (db.xlsx)", "Please select the database file",
+            multiple = FALSE, class = "w-100"),
           div(class = "mt-2 p-2 bg-light rounded text-monospace text-break",
               style = "font-size: 0.9rem; min-height: 40px;",
               textOutput("db_display"))
         ),
-        #div(class = "mt-2", input_switch("keep_false", "Keep false positives", value = FALSE)),
-        #div(class = "mt-2", input_switch("png",        "Export PNG",           value = FALSE))
       )
     )
   ),
@@ -186,8 +193,8 @@ ui <- page_navbar(
         actionButton("save_results", paste('Save', 'results'),
                      icon = icon("floppy-disk"), class = "btn-success w-100 mb-3"),
         uiOutput("taxon_ui"),
-        input_switch("sync_filter",    "Filter table by taxon",           value = TRUE),
-        input_switch("filter_quality", "Show 'Validate !' only",          value = FALSE),
+        input_switch("sync_filter",    "Filter table by taxon",  value = TRUE),
+        input_switch("filter_quality", "Show 'Validate !' only", value = FALSE),
         hr(),
         uiOutput("summary_boxes")
       ),
@@ -483,7 +490,7 @@ server <- function(input, output, session) {
     req(selected_dir())
     add_log('Saving visuals ...')
     tryCatch({
-      MonitoR::export_visuals(path = selected_dir(), model = input$model, lang = input$lang)
+      MonitoR::export_visuals(path = selected_dir(), model = input$model, lang = input$lang, only_verified = T)
       add_log('done')
     }, error = function(e) add_log(e$message, "ERROR"))
   })
@@ -497,7 +504,7 @@ server <- function(input, output, session) {
       NocMigR2::BirdNET_archive_pam(
         BirdNET_results = file.path(selected_dir(), ifelse(input$model == 'BirdNET v2.4', "BirdNET.xlsx", "Perch.xlsx")),
         path2archive    = selected_archive(),
-        db              = selected_db(),
+        db              = selected_db()
       )
       add_log("Archiving completed")
       message("Archiving completed\n")
@@ -614,21 +621,8 @@ server <- function(input, output, session) {
   output$results_table <- DT::renderDataTable({
     df <- filtered_data()
 
-    # Find file column for clickable links
     file_col <- "File"
-    # potential_cols <- c("Path", "path", "File", "file", "Filepath", "filepath", "FilePath")
-    # for (col in potential_cols) {
-    #   if (col %in% names(df)) { file_col <- col; break }
-    # }
-    # if (is.null(file_col)) {
-    #   for (col in names(df)) {
-    #     if (is.character(df[[col]]) && any(grepl("[/\\\\]", df[[col]], na.rm = TRUE))) {
-    #       file_col <- col; break
-    #     }
-    #   }
-    # }
-
-    if (!is.null(file_col) && nrow(df) > 0) {
+      if (!is.null(file_col) && nrow(df) > 0) {
       df <- df |>
         mutate(
           !!file_col := paste0(

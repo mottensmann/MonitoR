@@ -298,12 +298,14 @@ birdNET_heatmap <- function(
 #' Export visuals
 #' @inheritParams birdNET_graph
 #' @param path path
+#' @param only_verified logical allows to select only verified taxa
 #' @importFrom ggplot2 ggsave
 #' @export
 #'
 export_visuals <- function(
     path,
     model = c("BirdNET v2.4", "Perch v2", "combined"),
+    only_verified = F,
     lang = c("en", "de")) {
 
   plot_dir <- file.path(path, "visuals")
@@ -329,7 +331,18 @@ export_visuals <- function(
   .location = meta[["Location"]]
   .lat = meta[["Lat"]]
   .lon = meta[["Lon"]]
-  taxa <- sort(unique(db[["Taxon"]]))
+
+
+  if (isTRUE(only_verified)) {
+    taxa <-
+      dplyr::filter(db, !is.na(Verification)) |>
+      dplyr::select(Taxon) |>
+      unlist() |>
+      unique() |>
+      sort()
+  } else {
+    taxa <- sort(unique(db[["Taxon"]]))
+  }
 
   ## create heatmaps ----
   heatmap_print <- function(x, db, model) {
