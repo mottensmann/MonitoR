@@ -494,14 +494,10 @@ server <- function(input, output, session) {
     add_log("Archiving results...")
     message("Archiving results...")
     tryCatch({
-      NocMigR2::BirdNET_archive_am(
+      NocMigR2::BirdNET_archive_pam(
         BirdNET_results = file.path(selected_dir(), ifelse(input$model == 'BirdNET v2.4', "BirdNET.xlsx", "Perch.xlsx")),
         path2archive    = selected_archive(),
-        keep.false      = FALSE,
-        #keep.false      = input$keep_false,
         db              = selected_db(),
-        png             = FALSE
-        # png             = input$png
       )
       add_log("Archiving completed")
       message("Archiving completed\n")
@@ -619,18 +615,18 @@ server <- function(input, output, session) {
     df <- filtered_data()
 
     # Find file column for clickable links
-    file_col <- NULL
-    potential_cols <- c("Path", "path", "File", "file", "Filepath", "filepath", "FilePath")
-    for (col in potential_cols) {
-      if (col %in% names(df)) { file_col <- col; break }
-    }
-    if (is.null(file_col)) {
-      for (col in names(df)) {
-        if (is.character(df[[col]]) && any(grepl("[/\\\\]", df[[col]], na.rm = TRUE))) {
-          file_col <- col; break
-        }
-      }
-    }
+    file_col <- "File"
+    # potential_cols <- c("Path", "path", "File", "file", "Filepath", "filepath", "FilePath")
+    # for (col in potential_cols) {
+    #   if (col %in% names(df)) { file_col <- col; break }
+    # }
+    # if (is.null(file_col)) {
+    #   for (col in names(df)) {
+    #     if (is.character(df[[col]]) && any(grepl("[/\\\\]", df[[col]], na.rm = TRUE))) {
+    #       file_col <- col; break
+    #     }
+    #   }
+    # }
 
     if (!is.null(file_col) && nrow(df) > 0) {
       df <- df |>
