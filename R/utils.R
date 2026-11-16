@@ -328,6 +328,8 @@ split_waves <- function(path, pattern = c('.wav', '.mp3')) {
 #'
 filter_audacity_labels <- function(path, model, slist) {
 
+  label <- Taxon <- NA
+
   ## BirdNET vs Perch
   if (model == 'BirdNET v2.4') {
     my_pattern    <- "BirdNET.labels.txt"
@@ -359,4 +361,128 @@ filter_audacity_labels <- function(path, model, slist) {
         filename = x)
     })
   }
+}
+
+#' Read and format BirdNET.xlsx
+#' @param file file
+#' @keywords internal
+.read_results <- function(file) {
+
+  Min_conf <- Overlap <- Sensitivity <- Hz <- Sleep <- Rec <- Verification <-
+    Taxon <- NA
+
+  cols <- readxl::read_xlsx(file, n_max = 0)
+
+  if (length(cols) == 12) {
+    data <- suppressWarnings(readxl::read_xlsx(
+      path = file,
+      sheet = 'Records',
+      col_types = c(
+        'text',    #Taxon
+        'text',    #Detector
+        'text',    #ID
+        'date',    #T1
+        'date',    #T2
+        'numeric', #Score
+        'text',    #Verification
+        'text',    #Correction
+        'text',    #Quality
+        'text',    #Comment
+        'date',    #T0
+        'text'     #File
+      ))) |>
+      dplyr::mutate(Verification = dplyr::case_when(
+        tolower(Verification) %in% c("t", "true", "true postive") ~ 'T',
+        tolower(Verification) %in% c("f", "false", "false postive") ~ 'F')) |>
+      dplyr::select(c("Taxon", "T1", "Verification", "Score"))
+  } else if (length(cols) == 13) {
+    data <- suppressWarnings(readxl::read_xlsx(
+      path = file,
+      sheet = 'Records',
+      col_types = c(
+        'text',    #Taxon
+        'text',    #Detector
+        'text',    #ID
+        'date',    #T1
+        'date',    #T2
+        'numeric', #Score
+        'text',    #Verification
+        'text',    #Correction
+        'text',    #Quality
+        'text',    #Comment
+        'date',    #T0
+        'text',    #File
+        'text'     #png
+      ))) |>
+      dplyr::mutate(Verification = dplyr::case_when(
+        tolower(Verification) %in% c("t", "true", "true postive") ~ 'T',
+        tolower(Verification) %in% c("f", "false", "false postive") ~ 'F')) |>
+      dplyr::select(c("Taxon", "T1", "Verification", "Score"))
+  }
+
+  meta <- readxl::read_xlsx(path = file, sheet = "Meta")
+
+  params <- c('Min_conf', 'Overlap','Sensitivity', 'Hz', 'Sleep', 'Rec')
+  for (param in params) if(!param %in% names(meta)) meta[[param]] <- NA
+
+  data <- cbind(data, meta) |>
+    ## format vars
+    dplyr::mutate(
+      Min_conf    = ifelse(!is.na(Min_conf),    as.numeric(Min_conf),    NA),
+      Overlap     = ifelse(!is.na(Overlap),     as.numeric(Overlap),     NA),
+      Sensitivity = ifelse(!is.na(Sensitivity), as.numeric(Sensitivity), NA),
+      Hz          = ifelse(!is.na(Hz),          as.numeric(Hz),          NA),
+      Sleep       = ifelse(!is.na(Sleep),       as.numeric(Sleep),       NA),
+      Rec         = ifelse(!is.na(Rec),         as.numeric(Rec),         NA))
+
+  ## select taxa with at least one verified record
+  data_subset <- dplyr::filter(data, Verification == 'T')
+  taxa <- unique(data_subset[["Taxon"]])
+  data <- dplyr::filter(data, Taxon %in% taxa)
+  return(data)
+}
+
+#' Export plots
+#'
+#' @keywords internal
+.export_plots <- function(df, path, overwrite = F) {
+
+  Taxon <- unique(df[["Taxon"]])
+  Location <- unique(df[["Location"]])
+  Lat <- unique(df[["Lat"]])
+  Lon <- unique(df[["Lon"]])
+  T1 <- format(as.Date(min(df[["T1"]])), "%Y%m%d")
+  T2 <- format(as.Date(max(df[["T1"]])), "%Y%m%d")
+
+  plot_dir <- file.path(path, Taxon)
+  dir.create(plot_dir, showWarnings = F)
+
+  p1      <- birdNET_heatmap(db = df, taxon = Taxon, .location = Location, .lat = Lat, .lon = Lon)
+  p1_name <- trimws(paste0(Taxon, '_', T1, '_', T2, '_', round(Lat,4), '_', round(Lon,4), '_heatmap.jpg'))
+  if (isFALSE(overwrite) & !file.exists(file.path(plot_dir, p1_name))) {
+    ggplot2::ggsave(plot     = p1,
+                    device   = 'jpg',
+                    width    = 1200,
+                    height   = 800,
+                    units    = 'px',
+                    dpi      = 150,
+                    filename = file.path(plot_dir, p1_name))
+  }
+
+  p2      <- birdNET_graph(db = df, taxon = Taxon, .location = Location, .lat = Lat, .lon = Lon)
+  p2_name <- trimws(paste0(Taxon, '_', T1, '_', T2, '_', round(Lat,4), '_', round(Lon,4), '_graph.jpg'))
+  if (isFALSE(overwrite) & !file.exists(file.path(plot_dir, p2_name))) {
+    ggplot2::ggsave(
+      plot     = p2,
+      device   = 'jpg',
+      width    = 1200,
+      height   = 800,
+      units    = 'px',
+      dpi      = 150,
+      filename = file.path(plot_dir, p2_name))
+  }
+
+
+  return(data.frame(p1 = file.path(plot_dir, p1_name),
+                    p2 = file.path(plot_dir, p2_name)))
 }

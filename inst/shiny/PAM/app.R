@@ -49,9 +49,7 @@ ui <- page_navbar(
         div(class = "mt-2 p-2 bg-light rounded text-monospace text-break",
             style = "font-size: 0.9rem; min-height: 40px;",
             textOutput("path_display")),
-        #input_switch("am_config",  "Load AudioMoth config (CONFIG.txt)", value = TRUE),
         input_switch("recursive",  "Recursive directory search",          value = TRUE),
-        #input_switch("hyperlink",  "Create hyperlinks", value = TRUE),
         input_switch("rerun",    "Skip existing results", value = TRUE),
         selectInput( "lang",      "Language",    choices = c("de", "en")),
       ),
@@ -89,7 +87,7 @@ ui <- page_navbar(
     card(
       card_header("Archive Settings"),
       layout_columns(
-        col_widths = c(6, 6),
+        col_widths = c(6, 6, 6),
         div(
           tags$label("Archive path", class = "form-label"),
           shinyDirButton(
@@ -109,6 +107,15 @@ ui <- page_navbar(
               style = "font-size: 0.9rem; min-height: 40px;",
               textOutput("db_display"))
         ),
+        div(
+          tags$label("Database path (.gpkg)", class = "form-label"),
+          shinyFilesButton(
+            "gpkg", "Select database (db.gpkg)", "Please select the database file",
+            multiple = FALSE, class = "w-100"),
+          div(class = "mt-2 p-2 bg-light rounded text-monospace text-break",
+              style = "font-size: 0.9rem; min-height: 40px;",
+              textOutput("gpkg_display"))
+        )
       )
     )
   ),
@@ -249,7 +256,7 @@ server <- function(input, output, session) {
   cache_file <- path.expand("~/.monitor.txt")
 
   read_cache <- function() {
-    defaults <- list(path = roots[1], path2archive = roots[1], db = "")
+    defaults <- list(path = roots[1], path2archive = roots[1], db = "", gpkg = "")
     tryCatch({
       if (!file.exists(cache_file)) return(defaults)
       lines <- readLines(cache_file, warn = FALSE)
@@ -326,6 +333,26 @@ server <- function(input, output, session) {
 
   output$db_display <- renderText({
     fp <- selected_db()
+    if (is.null(fp) || !nzchar(fp)) "No file selected" else fp
+  })
+
+  # --- input$gpkg (database .gpkg file) ---
+  last_gpkg <- if (nzchar(cache$gpkg) && file.exists(cache$gpkg)) cache$gpkg else ""
+  selected_gpkg <- reactiveVal(last_gpkg)
+
+  shinyFileChoose(input, "gpkg", roots = roots, session = session,
+                  filetypes = c("gpkg"))
+  observeEvent(input$gpkg, {
+    if (is.null(input$gpkg) || any(is.na(input$gpkg))) return()
+    new_file <- parseFilePaths(roots, input$gpkg)
+    if (length(new_file) == 0 || nrow(new_file) == 0) return()
+    fp <- as.character(new_file$datapath)
+    selected_gpkg(fp)
+    write_cache("gpkg", fp)
+  })
+
+  output$gpkg_display <- renderText({
+    fp <- selected_gpkg()
     if (is.null(fp) || !nzchar(fp)) "No file selected" else fp
   })
 
@@ -478,7 +505,7 @@ server <- function(input, output, session) {
     tryCatch({
       lapply(
         selected_dir(), NocMigR2::BirdNET_extract,
-        hyperlink = TRUE,
+        hyperlink = FALSE,
         model     = input$model
       )
       add_log("Extraction completed")
@@ -497,14 +524,15 @@ server <- function(input, output, session) {
 
   ### Step 4.2: Archive ----------------------------------------
   observeEvent(input$run_archive, {
-    req(selected_dir(), selected_archive(), selected_db())
+    req(selected_dir(), selected_archive(), selected_db(), selected_gpkg())
     add_log("Archiving results...")
     message("Archiving results...")
     tryCatch({
       NocMigR2::BirdNET_archive_pam(
         BirdNET_results = file.path(selected_dir(), ifelse(input$model == 'BirdNET v2.4', "BirdNET.xlsx", "Perch.xlsx")),
         path2archive    = selected_archive(),
-        db              = selected_db()
+        db.xlsx         = selected_db(),
+        db.gpkg         = selected_gpkg()
       )
       add_log("Archiving completed")
       message("Archiving completed\n")
@@ -521,15 +549,18 @@ server <- function(input, output, session) {
       showNotification(paste(ifelse(input$model == 'BirdNET v2.4', "BirdNET.xlsx", "Perch.xlsx")), "not found. Run the workflow first.", type = "error")
       return()
     }
-    df <- read_xlsx(fp)
+
+    hdr <- names(read_xlsx(fp, n_max = 0))
+    ct  <- rep("guess", length(hdr))
+    ct[hdr %in% c("Verification", "Comment", "Correction", "ID")] <- "text"
+    df  <- read_xlsx(fp, col_types = ct)
     # Ensure editable columns exist
     if (!"Verification" %in% names(df)) df$Verification <- NA_character_
-    if (!"Comment"      %in% names(df)) df$Comment      <- NA_character_
-    if (!"Correction"   %in% names(df)) df$Correction   <- NA_character_
     # Ensure editable columns are always character (not logical when all-NA)
-    df$Verification <- as.character(df$Verification)
-    df$Comment      <- as.character(df$Comment)
-    df$Correction   <- as.character(df$Correction)
+    for (cl in c("Verification", "Comment", "Correction", "ID")) {
+      if (!cl %in% names(df)) df[[cl]] <- NA_character_
+    }
+
     results_data(df)
   })
 
@@ -675,6 +706,7 @@ server <- function(input, output, session) {
 
         // Text columns -> own Shiny input each (same pattern as Verification)
         var inputMap = {
+          'ID':         'id_cell_edit',
           'Correction': 'correction_cell_edit',
           'Comment':    'comment_cell_edit'
         };
@@ -780,6 +812,7 @@ server <- function(input, output, session) {
   # Observers for Correction / Comment (custom JS events, like Verification)
   # info$row is .rid — the direct row index in results_data()
   text_edit_inputs <- c(
+    ID         = "id_cell_edit",
     Correction = "correction_cell_edit",
     Comment    = "comment_cell_edit"
   )
@@ -789,6 +822,9 @@ server <- function(input, output, session) {
       info <- input[[text_edit_inputs[[col]]]]
       df   <- results_data()
       req(col %in% names(df))
+      # keep the column's type (e.g. numeric ID)
+      val <- if (is.numeric(df[[col]])) suppressWarnings(as.numeric(info$value))
+      else as.character(info$value)
       df[[col]][info$row] <- as.character(info$value)
       results_data(df)
     })

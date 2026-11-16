@@ -308,6 +308,8 @@ export_visuals <- function(
     only_verified = F,
     lang = c("en", "de")) {
 
+  Verification <- Taxon <- NA
+
   plot_dir <- file.path(path, "visuals")
   dir.create(plot_dir, showWarnings = F)
 
