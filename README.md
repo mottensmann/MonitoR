@@ -26,15 +26,51 @@ library(MonitoR)
 
 ## `Shiny-App`
 
+### `PAM`
+
 Toggling the entire processing pipeline (formatting, classification,
 inspecting results) using a shiny app. The classification is performed
 using [birdnetR](github.com/birdnet-team/birdnetR):
 
 ``` r
-birdnet_app(display = "external")
+pam_app(display = "external")
 ```
 
 <img src="README_files/app1.png" width="1408" style="display: block; margin: auto;" /><img src="README_files/app2.png" width="512" style="display: block; margin: auto;" /><img src="README_files/app3.png" width="512" style="display: block; margin: auto;" /><img src="README_files/app4.png" width="512" style="display: block; margin: auto;" />
+
+### `NocMig`
+
+Toggling the entire processing pipeline (formatting, classification,
+inspecting results) using a shiny app. The classification is performed
+using [birdnetR](github.com/birdnet-team/birdnetR):
+
+``` r
+nocmig_app(display = "external")
+```
+
+## `Render Spectrogram video`
+
+Render spectrogram as mp4 video clip
+
+``` r
+## NOT RUN
+wav2video(wav = system.file("extdata", "20211220_064253.wav", package = "MonitoR"))
+```
+
+## `Rename nest cam images`
+
+Monitoring of nest sites with cameras can result in huge quantities of
+images, with files named in sequential order. The function
+`rename_photo2datetime` helps to rename photo and video files based on
+embedded timestamps of the meta-data (EXIF)
+
+``` r
+## NOT RUN
+path <- "Path2Files/"
+id <- "YEAR_ID"
+rename_photo2datetime(input_dir = path, prefix = id, recursive = T, output_dir = file.path(path,
+    "renamed"))
+```
 
 ## `RMarkdown Templates`
 
