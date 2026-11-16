@@ -26,6 +26,8 @@ Imports:
   pbapply,
   rstudioapi,
   seewave,
+  sf,
+  stats,
   stringr,
   readxl,
   readr,
