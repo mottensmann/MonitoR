@@ -102,13 +102,16 @@ results_db <- function(db, layer = 'Condensed', path, archive, recursive = TRUE,
       db_data <- sf::read_sf(db, layer)
       db_import <- dplyr::anti_join(as.data.frame(db_import),
                                     as.data.frame(db_data))
-      db_import_sf <- sf::st_as_sf(db_import, coords = c("Lon", "Lat"), crs = "EPSG:4326")
-
-      invisible(sf::st_write(db_import_sf,
-                             dsn = db,
-                             layer = 'Condensed',
-                             layer_options = "OVERWRITE=FALSE",
-                             append = TRUE))
+      if (nrow(db_import) == 0) {
+        warning('No records to import')
+      } else {
+        db_import_sf <- sf::st_as_sf(db_import, coords = c("Lon", "Lat"), crs = "EPSG:4326")
+        invisible(sf::st_write(db_import_sf,
+                               dsn = db,
+                               layer = 'Condensed',
+                               layer_options = "OVERWRITE=FALSE",
+                               append = TRUE))
+      }
     } else {
       db_import_sf <- sf::st_as_sf(db_import, coords = c("Lon", "Lat"), crs = "EPSG:4326")
       invisible(sf::st_write(db_import_sf,
