@@ -422,7 +422,7 @@ filter_audacity_labels <- function(path, model, slist) {
 
   meta <- readxl::read_xlsx(path = file, sheet = "Meta")
 
-  params <- c('Min_conf', 'Overlap','Sensitivity', 'Hz', 'Sleep', 'Rec')
+  params <- c('Min_conf', 'Overlap','Sensitivity', 'Hz', 'Sleep', 'Rec', 'Gain')
   for (param in params) if(!param %in% names(meta)) meta[[param]] <- NA
 
   data <- cbind(data, meta) |>
@@ -432,6 +432,7 @@ filter_audacity_labels <- function(path, model, slist) {
       Overlap     = ifelse(!is.na(Overlap),     as.numeric(Overlap),     NA),
       Sensitivity = ifelse(!is.na(Sensitivity), as.numeric(Sensitivity), NA),
       Hz          = ifelse(!is.na(Hz),          as.numeric(Hz),          NA),
+      Gain        = ifelse(!is.na(Gain),        as.character(Gain),      NA),
       Sleep       = ifelse(!is.na(Sleep),       as.numeric(Sleep),       NA),
       Rec         = ifelse(!is.na(Rec),         as.numeric(Rec),         NA))
 
@@ -445,7 +446,7 @@ filter_audacity_labels <- function(path, model, slist) {
 #' Export plots
 #'
 #' @keywords internal
-.export_plots <- function(df, path, overwrite = F) {
+.export_plots <- function(df, path, overwrite = F, lang = 'de') {
 
   Taxon <- unique(df[["Taxon"]])
   Location <- unique(df[["Location"]])
@@ -457,7 +458,7 @@ filter_audacity_labels <- function(path, model, slist) {
   plot_dir <- file.path(path, Taxon)
   dir.create(plot_dir, showWarnings = F)
 
-  p1      <- birdNET_heatmap(db = df, taxon = Taxon, .location = Location, .lat = Lat, .lon = Lon)
+  p1      <- birdNET_heatmap(db = df, taxon = Taxon, .location = Location, .lat = Lat, .lon = Lon, lang = lang)
   p1_name <- trimws(paste0(Taxon, '_', T1, '_', T2, '_', round(Lat,4), '_', round(Lon,4), '_heatmap.jpg'))
   if (isFALSE(overwrite) & !file.exists(file.path(plot_dir, p1_name))) {
     ggplot2::ggsave(plot     = p1,
@@ -469,7 +470,7 @@ filter_audacity_labels <- function(path, model, slist) {
                     filename = file.path(plot_dir, p1_name))
   }
 
-  p2      <- birdNET_graph(db = df, taxon = Taxon, .location = Location, .lat = Lat, .lon = Lon)
+  p2      <- birdNET_graph(db = df, taxon = Taxon, .location = Location, .lat = Lat, .lon = Lon, lang = lang)
   p2_name <- trimws(paste0(Taxon, '_', T1, '_', T2, '_', round(Lat,4), '_', round(Lon,4), '_graph.jpg'))
   if (isFALSE(overwrite) & !file.exists(file.path(plot_dir, p2_name))) {
     ggplot2::ggsave(
