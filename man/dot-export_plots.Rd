@@ -4,7 +4,7 @@
 \alias{.export_plots}
 \title{Export plots}
 \usage{
-.export_plots(df, path, overwrite = F)
+.export_plots(df, path, overwrite = F, lang = "de")
 }
 \description{
 Export plots

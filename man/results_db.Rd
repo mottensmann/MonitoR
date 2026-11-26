@@ -20,7 +20,7 @@ results_db(
 
 \item{layer}{layer in .gpkg database}
 
-\item{path}{path to archived BirdNET.xlsx files}
+\item{path}{path to archived `BirdNET.xlsx` or `Perch.xlsx` files (arg pattern)}
 
 \item{archive}{archive}
 

@@ -79,7 +79,7 @@ results_collect <- function(path, recursive = TRUE, pattern = 'BirdNET.xlsx') {
 #'
 #' @param db database file (.gpkg)
 #' @param layer layer in .gpkg database
-#' @param path path to archived BirdNET.xlsx files
+#' @param path path to archived `BirdNET.xlsx` or `Perch.xlsx` files (arg pattern)
 #' @param archive archive
 #' @param pattern file pattern, defaults to 'BirdNET.results.txt'
 #' @param recursive recursive directory search, defaults to TRUE
