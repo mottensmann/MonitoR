@@ -162,13 +162,14 @@ ui <- page_navbar(
           ),
 
           accordion_panel(
-            title = "4 · Archiving data",
+            title = "4 · Archiving",
             icon  = bsicons::bs_icon("archive"),
             actionButton("run_visuals", "Save visuals",
                          class = "btn-outline-success w-100"),
-            actionButton("run_archive", "Archive results",
-                         class = "btn-outline-danger w-100")
-          )
+            actionButton("run_archive", "Archive (single records)",
+                         class = "btn-outline-danger w-100"),
+            actionButton("run_results_db", "Archive (merged records)",
+                         class = "btn-outline-danger w-100"))
         )
       ),
 
@@ -522,11 +523,11 @@ server <- function(input, output, session) {
     }, error = function(e) add_log(e$message, "ERROR"))
   })
 
-  ### Step 4.2: Archive ----------------------------------------
+  ### Step 4.2: Archive (single records) ---------------------------------------
   observeEvent(input$run_archive, {
     req(selected_dir(), selected_archive(), selected_db(), selected_gpkg())
-    add_log("Archiving results...")
-    message("Archiving results...")
+    add_log("Archiving results (single records) ...")
+    message("Archiving results (single records) ...")
     tryCatch({
       NocMigR2::BirdNET_archive_pam(
         BirdNET_results = file.path(selected_dir(), ifelse(input$model == 'BirdNET v2.4', "BirdNET.xlsx", "Perch.xlsx")),
@@ -534,10 +535,31 @@ server <- function(input, output, session) {
         db.xlsx         = selected_db(),
         db.gpkg         = selected_gpkg()
       )
-      add_log("Archiving completed")
-      message("Archiving completed\n")
+      add_log("Archiving (single records) completed")
+      message("Archiving (single records) completed\n")
     }, error = function(e) add_log(e$message, "ERROR"))
   })
+
+  ### Step 4.3: Archive (merged records) ---------------------------------------
+  observeEvent(input$run_results_db, {
+    req(selected_dir(), selected_archive(), selected_db(), selected_gpkg())
+    add_log("Archiving results (merged records) ...")
+    message("Archiving results (merged records) ...")
+    tryCatch({
+      MonitoR::results_db(
+        db         = selected_gpkg(),
+        path       = selected_dir(),
+        archive    = selected_archive(),
+        recursive  = F,
+        pattern    = ifelse(input$model == 'BirdNET v2.4', "BirdNET.xlsx", "Perch.xlsx"),
+        .plot      = T,
+        .overwrite = F)
+      add_log("Archiving (merged records) completed")
+      message("Archiving (merged records) completed\n")
+    }, error = function(e) add_log(e$message, "ERROR"))
+  })
+
+
 
   ### Results: load BirdNET.xlsx -----------------------------
   results_data <- reactiveVal(NULL)
