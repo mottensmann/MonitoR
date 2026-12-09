@@ -7,18 +7,22 @@
 birdNET_process(
   audio,
   model = c("BirdNET v2.4", "Perch v2"),
+  model.object = NULL,
   slist = NULL,
   language = "de",
-  batch_size = NULL,
+  batch_size = 1,
   min_confidence = 0.7,
   chunk_overlap_s = 0,
-  sigmoid_sensitivity = 1.25
+  sigmoid_sensitivity = 1.25,
+  .gc = T
 )
 }
 \arguments{
-\item{audio}{Audio file to process.}
+\item{audio}{Audio file(s) to process.}
 
 \item{model}{One of \code{c('BirdNET v2.4', 'Perch v2')}}
+
+\item{model.object}{Optional, model object (e.g. \code{birdnetR::load_birdnet} or \code{birdnetR::load_perch}).}
 
 \item{slist}{Optional. Character vector or list of species names to filter the predictions}
 
@@ -31,6 +35,8 @@ birdNET_process(
 \item{chunk_overlap_s}{Numeric value to set the overlap between consecutive segments.}
 
 \item{sigmoid_sensitivity}{Numeric value that adjusts the sensitivity of the sigmoid function. Must be in the interval [0.5, 1.5]. defaults to \code{1.25}}
+
+\item{.gc}{boolean. Toggle garbage collection to take place}
 }
 \value{
 An S3 object of class \code{birdnet_prediction_acoustic} and \code{birdnet_prediction} containing the prediction results

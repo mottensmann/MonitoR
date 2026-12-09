@@ -9,11 +9,12 @@ run_birdnet(
   model = c("BirdNET v2.4", "Perch v2"),
   slist = NULL,
   language = "de",
-  batch_size = 3,
+  batch_size = 1,
   min_confidence = 0.7,
   chunk_overlap_s = 0,
   sigmoid_sensitivity = 1.25,
-  skip.existing.results = FALSE
+  skip.existing.results = FALSE,
+  .gc = 5
 )
 }
 \arguments{
@@ -34,6 +35,8 @@ run_birdnet(
 \item{sigmoid_sensitivity}{Numeric value that adjusts the sensitivity of the sigmoid function. Must be in the interval [0.5, 1.5]. defaults to \code{1.25}}
 
 \item{skip.existing.results}{boolean}
+
+\item{.gc}{integer, specifying how often gc() is executed to free up memory}
 }
 \description{
 Replaces \link{birdNET_process_batch}
