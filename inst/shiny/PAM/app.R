@@ -471,7 +471,7 @@ server <- function(input, output, session) {
         Min_conf    = input$min_conf,
         Overlap     = input$overlap,
         Sensitivity = input$sensitivity,
-        Slist       = NA #input$slist
+        Slist       = input$model #input$slist
       )
       data <- lapply(
         selected_dir(), NocMigR2::BirdNET,
