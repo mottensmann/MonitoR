@@ -31,6 +31,7 @@ Imports:
   stringr,
   readxl,
   readr,
+  reticulate,
   tidyr,
   tuneR,
   utils
