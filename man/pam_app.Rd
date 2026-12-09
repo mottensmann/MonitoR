@@ -19,7 +19,7 @@ browser).}
 Called for its side effect. Blocks the R session while the app runs.
 }
 \description{
-Launches the PAM Analysis App bundled with the MonitoR package.
+Launches the PAM Analysis Shiny-App bundled with the MonitoR package.
 }
 \examples{
 \dontrun{

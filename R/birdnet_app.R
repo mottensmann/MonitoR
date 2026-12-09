@@ -1,6 +1,6 @@
 #' Run the PAM Analysis Shiny App
 #'
-#' Launches the PAM Analysis App bundled with the MonitoR package.
+#' Launches the PAM Analysis Shiny-App bundled with the MonitoR package.
 #'
 #' @param display Where to display the app. One of \code{"window"} (default),
 #'   \code{"viewer"} (RStudio Viewer pane), or \code{"external"} (system
@@ -51,7 +51,7 @@ pam_app <- function(display = c("window", "viewer", "external"),
 
 #' Run the NocMig Analysis Shiny App
 #'
-#' Launches the NocMig Analysis App bundled with the MonitoR package.
+#' Launches the NocMig Analysis Shiny-App bundled with the MonitoR package.
 #'
 #' @param display Where to display the app. One of \code{"window"} (default),
 #'   \code{"viewer"} (RStudio Viewer pane), or \code{"external"} (system

@@ -2,7 +2,7 @@
 % Please edit documentation in R/BirdNET.R
 \name{birdnet2audacity}
 \alias{birdnet2audacity}
-\title{Export birdnetR predictions to audacity label file}
+\title{Export birdnetR predictions as audacity label files (.txt)}
 \usage{
 birdnet2audacity(
   predictions,
@@ -11,12 +11,12 @@ birdnet2audacity(
 )
 }
 \arguments{
-\item{predictions}{list of data frames returned by birdnetR}
+\item{predictions}{list of data frames returned by \code{birdnetR}}
 
-\item{wave_files}{path to wave_files in order of data frames}
+\item{wave_files}{path to wave files (.wav)}
 
 \item{model}{One of \code{c('BirdNET v2.4', 'Perch v2')}}
 }
 \description{
-Creates a text file with labels for use in Audacity matching --rtype 'audacity' when using [BirdNET-Analyzer](https://github.com/birdnet-team/BirdNET-Analyzer)
+Creates a text file with labels for use in Audacity matching --rtype 'audacity' when using [BirdNET-Analyzer](https://github.com/birdnet-team/BirdNET-Analyzer). Depending on the chosen classifier (\code{BirdNET v2.4} or \code{Perch v2}) output files are named as \code{BirdNET.results.txt} or \code{Perch.results.txt} respectively.
 }
