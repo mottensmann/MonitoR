@@ -4,7 +4,7 @@
 \alias{.read_results}
 \title{Read and format BirdNET.xlsx}
 \usage{
-.read_results(file)
+.read_results(file, model)
 }
 \arguments{
 \item{file}{file}

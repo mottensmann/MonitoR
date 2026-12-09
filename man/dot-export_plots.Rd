@@ -4,7 +4,13 @@
 \alias{.export_plots}
 \title{Export plots}
 \usage{
-.export_plots(df, path, overwrite = F, lang = "de")
+.export_plots(
+  df,
+  path,
+  overwrite = F,
+  lang = "de",
+  model = c("BirdNET v2.4", "Perch v2", "combined")
+)
 }
 \description{
 Export plots

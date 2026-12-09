@@ -365,11 +365,12 @@ filter_audacity_labels <- function(path, model, slist) {
 
 #' Read and format BirdNET.xlsx
 #' @param file file
+#' @inheritParams birdNET_process
 #' @keywords internal
-.read_results <- function(file) {
+.read_results <- function(file, model) {
 
   Min_conf <- Overlap <- Sensitivity <- Hz <- Sleep <- Rec <- Verification <-
-    Taxon <- NA
+    Taxon <- Gain <- NA
 
   cols <- readxl::read_xlsx(file, n_max = 0)
 
@@ -434,7 +435,8 @@ filter_audacity_labels <- function(path, model, slist) {
       Hz          = ifelse(!is.na(Hz),          as.numeric(Hz),          NA),
       Gain        = ifelse(!is.na(Gain),        as.character(Gain),      NA),
       Sleep       = ifelse(!is.na(Sleep),       as.numeric(Sleep),       NA),
-      Rec         = ifelse(!is.na(Rec),         as.numeric(Rec),         NA))
+      Rec         = ifelse(!is.na(Rec),         as.numeric(Rec),         NA),
+      Slist       = ifelse(!is.na(Slist),       as.character(Slist),     model))
 
   ## select taxa with at least one verified record
   data_subset <- dplyr::filter(data, Verification == 'T')
@@ -444,9 +446,11 @@ filter_audacity_labels <- function(path, model, slist) {
 }
 
 #' Export plots
-#'
+#'#' @inheritParams birdNET_process
 #' @keywords internal
-.export_plots <- function(df, path, overwrite = F, lang = 'de') {
+.export_plots <- function(df, path, overwrite = F, lang = 'de', model = c("BirdNET v2.4", "Perch v2", "combined")) {
+
+  model <- match.arg(model)
 
   Taxon <- unique(df[["Taxon"]])
   Location <- unique(df[["Location"]])
@@ -458,7 +462,7 @@ filter_audacity_labels <- function(path, model, slist) {
   plot_dir <- file.path(path, Taxon)
   dir.create(plot_dir, showWarnings = F)
 
-  p1      <- birdNET_heatmap(db = df, taxon = Taxon, .location = Location, .lat = Lat, .lon = Lon, lang = lang)
+  p1      <- birdNET_heatmap(db = df, taxon = Taxon, .location = Location, .lat = Lat, .lon = Lon, lang = lang, model = model)
   p1_name <- trimws(paste0(Taxon, '_', T1, '_', T2, '_', round(Lat,4), '_', round(Lon,4), '_heatmap.jpg'))
   if (isFALSE(overwrite) & !file.exists(file.path(plot_dir, p1_name))) {
     ggplot2::ggsave(plot     = p1,
@@ -470,7 +474,7 @@ filter_audacity_labels <- function(path, model, slist) {
                     filename = file.path(plot_dir, p1_name))
   }
 
-  p2      <- birdNET_graph(db = df, taxon = Taxon, .location = Location, .lat = Lat, .lon = Lon, lang = lang)
+  p2      <- birdNET_graph(db = df, taxon = Taxon, .location = Location, .lat = Lat, .lon = Lon, lang = lang, model = model)
   p2_name <- trimws(paste0(Taxon, '_', T1, '_', T2, '_', round(Lat,4), '_', round(Lon,4), '_graph.jpg'))
   if (isFALSE(overwrite) & !file.exists(file.path(plot_dir, p2_name))) {
     ggplot2::ggsave(
@@ -486,4 +490,73 @@ filter_audacity_labels <- function(path, model, slist) {
 
   return(data.frame(p1 = file.path(plot_dir, p1_name),
                     p2 = file.path(plot_dir, p2_name)))
+}
+
+#' Auxiliary function:
+#' Rename files created running BirdNET-Analyzer (GUI) with the correct prefix based on the selected model
+#'
+#' @description
+#' BirdNET-Analyzer (GUI) outputs results as BirdNET.results.txt irrespective of the choosen classifier.
+#' For compatability with MonitoR functions files are renamed accordingly.
+#'
+#' @keywords internal
+#'
+#' @param path path
+#' @param out optional output folder
+#' @param pattern pattern
+#' @param replacement replacement
+#' @param exclude folder to exclude
+#'
+#'
+#'
+.rename_BirdNET.results <- function(
+    path,
+    out = NULL,
+    pattern = 'BirdNET.results.txt',
+    replacement = 'Perch.results.txt',
+    exclude = 'temp') {
+
+  from <- NA
+
+
+  files <- list.files(path = path, pattern = pattern, full.names = F, recursive = T)
+  if (!is.null(exclude))  files <- files[!grepl(exclude, files)]
+
+  df <- data.frame(from = files) |>
+          dplyr::mutate(to = stringr::str_replace(from, pattern = pattern, replacement = replacement))
+
+  if (is.null(out)) {
+    invisible(file.rename(from = file.path(path, df[["from"]]), to = file.path(path, df[["to"]])))
+  } else if (!is.null(out)) {
+    invisible(file.copy(from = file.path(path, df[["from"]]), to = file.path(out, df[["to"]])))
+  }
+}
+
+## NEU -------------------------------------------------------------------------
+.birdnet_results_file <- function(wave_files, model) {
+  suffix <- switch(model,
+                   'BirdNET v2.4' = 'BirdNET.results.txt',
+                   'Perch v2'     = 'Perch.results.txt')
+  paste0(tools::file_path_sans_ext(wave_files), ".", suffix)
+}
+
+.birdnet_load_model <- function(model = 'BirdNET v2.4', language = 'de') {
+  switch(model,
+         'BirdNET v2.4' = birdnetR::load_birdnet(type = 'acoustic', version = '2.4', language = language),
+         'Perch v2'     = birdnetR::load_perch())
+}
+
+.write_audacity_labels <- function(df, file, model) {
+  ## create empty file in case of no results
+  if (nrow(df) == 0) {
+    file.create(file)
+    return(invisible(file))
+  }
+  sp  <- split_species_names(df[["species_name"]], model = model)
+  out <- data.frame(start = df$start,
+                    end   = df$end,
+                    name  = paste0(sp$scientific_name, ", ", sp$common_name),
+                    score = df$confidence)
+  readr::write_delim(out, file, delim = "\t", quote = "none", col_names = FALSE)
+  invisible(file)
 }
