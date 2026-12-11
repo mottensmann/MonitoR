@@ -12,7 +12,8 @@ results_db(
   recursive = TRUE,
   pattern = "BirdNET.xlsx",
   .plot = TRUE,
-  .overwrite = FALSE
+  .overwrite = FALSE,
+  model = c("BirdNET v2.4", "Perch v2", "combined")
 )
 }
 \arguments{
@@ -31,6 +32,8 @@ results_db(
 \item{.plot}{boolean}
 
 \item{.overwrite}{boolean}
+
+\item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 }
 \description{
 Compile database of condensed results

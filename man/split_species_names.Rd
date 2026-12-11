@@ -4,12 +4,12 @@
 \alias{split_species_names}
 \title{splits species names}
 \usage{
-split_species_names(x, model = c("BirdNET v2.4", "Perch v2"))
+split_species_names(x, model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2"))
 }
 \arguments{
 \item{x}{string}
 
-\item{model}{One of \code{c('BirdNET v2.4', 'Perch v2')}}
+\item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 }
 \description{
 Split BirdNET species name in scientific and common name. If model perch v2 is used, try to lookup common names from BirdNET species list.

@@ -7,7 +7,7 @@
 birdnet2audacity(
   predictions,
   wave_files,
-  model = c("BirdNET v2.4", "Perch v2")
+  model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2")
 )
 }
 \arguments{
@@ -15,8 +15,8 @@ birdnet2audacity(
 
 \item{wave_files}{path to wave files (.wav)}
 
-\item{model}{One of \code{c('BirdNET v2.4', 'Perch v2')}}
+\item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 }
 \description{
-Creates a text file with labels for use in Audacity matching --rtype 'audacity' when using [BirdNET-Analyzer](https://github.com/birdnet-team/BirdNET-Analyzer). Depending on the chosen classifier (\code{BirdNET v2.4} or \code{Perch v2}) output files are named as \code{BirdNET.results.txt} or \code{Perch.results.txt} respectively.
+Creates a text file with labels for use in Audacity matching --rtype 'audacity' when using [BirdNET-Analyzer](https://github.com/birdnet-team/BirdNET-Analyzer). Depending on the chosen classifier (\code{BirdNET v2.4}, \code{BirdNET v3.0} or \code{Perch v2}) output files are named as \code{BirdNET.results.txt} or \code{Perch.results.txt} respectively.
 }

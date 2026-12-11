@@ -27,7 +27,7 @@
 birdNET_graph <- function(
     db,
     taxon,
-    model = c("BirdNET v2.4", "Perch v2", "combined"),
+    model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2", "combined"),
     lang = c("en", "de"),
     .location,
     .lat,
@@ -40,7 +40,7 @@ birdNET_graph <- function(
     df <- db
   } else {
     # Load existing workbook
-    if (model == 'BirdNET v2.4') {
+    if (model %in% c('BirdNET v2.4', 'BirdNET v3.0')) {
       xlsx    <- 'BirdNET.xlsx'
     } else if (model == 'Perch v2') {
       xlsx <- 'Perch.xlsx'
@@ -192,7 +192,7 @@ birdNET_graph <- function(
 birdNET_heatmap <- function(
     db,
     taxon,
-    model = c("BirdNET v2.4", "Perch v2", "combined"),
+    model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2", "combined"),
     lang = c("en", "de"),
     .location,
     .lat,
@@ -304,7 +304,7 @@ birdNET_heatmap <- function(
 #'
 export_visuals <- function(
     path,
-    model = c("BirdNET v2.4", "Perch v2", "combined"),
+    model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2", "combined"),
     only_verified = F,
     lang = c("en", "de")) {
 
@@ -318,7 +318,7 @@ export_visuals <- function(
   lang <- match.arg(lang)
 
   # Load existing workbook
-  if (model == 'BirdNET v2.4') {
+  if (model %in% c('BirdNET v2.4', 'BirdNET v3.0')) {
     xlsx    <- 'BirdNET.xlsx'
   } else if (model == 'Perch v2') {
     xlsx <- 'Perch.xlsx'

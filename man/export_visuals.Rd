@@ -6,7 +6,7 @@
 \usage{
 export_visuals(
   path,
-  model = c("BirdNET v2.4", "Perch v2", "combined"),
+  model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2", "combined"),
   only_verified = F,
   lang = c("en", "de")
 )

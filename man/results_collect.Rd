@@ -4,7 +4,12 @@
 \alias{results_collect}
 \title{Collect results}
 \usage{
-results_collect(path, recursive = TRUE, pattern = "BirdNET.xlsx")
+results_collect(
+  path,
+  recursive = TRUE,
+  pattern = "BirdNET.xlsx",
+  model = c("BirdNET v2.4", "Perch v2", "combined")
+)
 }
 \arguments{
 \item{path}{path to archived BirdNET.xlsx files}
@@ -12,6 +17,8 @@ results_collect(path, recursive = TRUE, pattern = "BirdNET.xlsx")
 \item{recursive}{recursive directory search, defaults to TRUE}
 
 \item{pattern}{file pattern, defaults to 'BirdNET.results.txt'}
+
+\item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 }
 \description{
 Collect results

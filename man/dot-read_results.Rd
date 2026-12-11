@@ -8,6 +8,8 @@
 }
 \arguments{
 \item{file}{file}
+
+\item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 }
 \description{
 Read and format BirdNET.xlsx

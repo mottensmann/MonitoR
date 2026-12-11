@@ -6,13 +6,13 @@
 \usage{
 birdNET_process(
   audio,
-  model = c("BirdNET v2.4", "Perch v2"),
+  model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2"),
   model.object = NULL,
   slist = NULL,
   language = "de",
   batch_size = 1,
   min_confidence = 0.7,
-  chunk_overlap_s = 0,
+  overlap = 0,
   sigmoid_sensitivity = 1.25,
   .gc = T
 )
@@ -20,9 +20,9 @@ birdNET_process(
 \arguments{
 \item{audio}{Audio file(s) to process.}
 
-\item{model}{One of \code{c('BirdNET v2.4', 'Perch v2')}}
+\item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 
-\item{model.object}{Optional, model object (e.g. \code{birdnetR::load_birdnet} or \code{birdnetR::load_perch}).}
+\item{model.object}{Optional, model object (e.g. \code{birdnetR::birdnet_load} or \code{birdnetR::birdnet_load_perch}).}
 
 \item{slist}{Optional. Character vector or list of species names to filter the predictions}
 
@@ -32,7 +32,7 @@ birdNET_process(
 
 \item{min_confidence}{Numeric value to set the minimum confidence threshold for predictions.}
 
-\item{chunk_overlap_s}{Numeric value to set the overlap between consecutive segments.}
+\item{overlap}{Numeric value to set the overlap between consecutive segments.}
 
 \item{sigmoid_sensitivity}{Numeric value that adjusts the sensitivity of the sigmoid function. Must be in the interval [0.5, 1.5]. defaults to \code{1.25}}
 
@@ -45,5 +45,5 @@ An S3 object of class \code{birdnet_prediction_acoustic} and \code{birdnet_predi
 Runs \code{birdnetR::predict.birdnet_model_acoustic} with custom settings on audio file.
 }
 \seealso{
-\code{\link[birdnetR:predict.birdnet_model_acoustic]{birdnet.predict()}}
+\code{\link[birdnetR]{birdnet_predict}}
 }

@@ -5,13 +5,13 @@
 \title{Read and subset species list from models}
 \usage{
 read_birdnet_slist(
-  model = c("BirdNET v2.4", "Perch v2"),
+  model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2"),
   language = "de",
   .cached = F
 )
 }
 \arguments{
-\item{model}{One of \code{c('BirdNET v2.4', 'Perch v2')}}
+\item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 
 \item{language}{language. defaults to 'de'}
 

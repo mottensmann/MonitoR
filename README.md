@@ -5,11 +5,13 @@
 
 ------------------------------------------------------------------------
 
-This package provides workflows in form of `R Markdown` templates &
-`Shiny-Apps` for processing monitoring data, for now mostly focusing on
-the analysis of long audio files obtained by deploying passive acoustic
-monitoring (PAM) devices. The package partly relies on
-[NocMigR2](github.com/mottensmann/NocMigR2). See details there.
+Provides workflows (`Shiny-Apps` and `R Markdown` templates) to process
+monitoring data, mainly focusing on the analysis of long audio files
+obtained by deploying passive acoustic monitoring (PAM) devices. Audio
+classification is executed using
+[birdnetR](https://github.com/birdnet-team/birdnetR), currently tailored
+to match the developmental version 0.3.3.9, thus allowing to deploy
+models **BirdNET v2.4**, **BirdNET v3.0** and **Perch v2**.
 
 To install the package, use [pak](https://github.com/r-lib/pak):
 
@@ -33,8 +35,13 @@ inspecting results) using a shiny app. The classification is performed
 using [birdnetR](github.com/birdnet-team/birdnetR):
 
 ``` r
+## Run app
 pam_app(display = "external")
 ```
+
+The screenshots below provide an overview of the Shiny-App layout.
+*Note: Screenshots show an earlier version of the app that has been
+further developed since then*.
 
 <img src="README_files/app1.png" width="1408" style="display: block; margin: auto;" /><img src="README_files/app2.png" width="512" style="display: block; margin: auto;" /><img src="README_files/app3.png" width="512" style="display: block; margin: auto;" /><img src="README_files/app4.png" width="512" style="display: block; margin: auto;" />
 
@@ -45,6 +52,7 @@ inspecting results) using a shiny app. The classification is performed
 using [birdnetR](github.com/birdnet-team/birdnetR):
 
 ``` r
+## Run app
 nocmig_app(display = "external")
 ```
 
@@ -53,7 +61,6 @@ nocmig_app(display = "external")
 Render spectrogram as mp4 video clip
 
 ``` r
-## NOT RUN
 wav2video(wav = system.file("extdata", "20211220_064253.wav", package = "MonitoR"))
 ```
 
@@ -65,10 +72,7 @@ images, with files named in sequential order. The function
 embedded timestamps of the meta-data (EXIF)
 
 ``` r
-## NOT RUN
-path <- "Path2Files/"
-id <- "YEAR_ID"
-rename_photo2datetime(input_dir = path, prefix = id, recursive = T, output_dir = file.path(path,
+rename_photo2datetime(input_dir = "Path2Files/", prefix = "YEAR_ID", output_dir = file.path(path,
     "renamed"))
 ```
 
@@ -79,17 +83,6 @@ validation of audio data classified using
 [BirdNET-Analyzer](https://github.com/kahst/BirdNET-Analyzer). Using
 `RStudio` these are accessible via `File -> New File -> RMarkdown`
 
-### `birdnet`
-
-- 1)  Preprocessing of audio data (renaming to datetime, removing
-      unnecessary file prefixes)
-- 2)  Extracting results obtained by using a AI-based classifier with
-      [BirdNET-Analyzer](https://github.com/kahst/BirdNET-Analyzer)
-- 3)  Archiving manually verified records to a xlsx-database
-
-*Not further developed. Easier implementation provided in form of the
-Shiny-App*
-
 ### `nestcamera`
 
-- 1)  Preprocessing of photos (renaming to datetime and resorting)
+- Preprocessing of photos (renaming to datetime and resorting)

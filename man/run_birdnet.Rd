@@ -6,12 +6,12 @@
 \usage{
 run_birdnet(
   wave_files,
-  model = c("BirdNET v2.4", "Perch v2"),
+  model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2"),
   slist = NULL,
   language = "de",
   batch_size = 1,
   min_confidence = 0.7,
-  chunk_overlap_s = 0,
+  overlap = 0,
   sigmoid_sensitivity = 1.25,
   skip.existing.results = FALSE,
   .gc = 5
@@ -20,7 +20,7 @@ run_birdnet(
 \arguments{
 \item{wave_files}{audio files to process}
 
-\item{model}{One of \code{c('BirdNET v2.4', 'Perch v2')}}
+\item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 
 \item{slist}{Optional. Character vector or list of species names to filter the predictions}
 
@@ -30,7 +30,7 @@ run_birdnet(
 
 \item{min_confidence}{Numeric value to set the minimum confidence threshold for predictions.}
 
-\item{chunk_overlap_s}{Numeric value to set the overlap between consecutive segments.}
+\item{overlap}{Numeric value to set the overlap between consecutive segments.}
 
 \item{sigmoid_sensitivity}{Numeric value that adjusts the sensitivity of the sigmoid function. Must be in the interval [0.5, 1.5]. defaults to \code{1.25}}
 
@@ -39,5 +39,5 @@ run_birdnet(
 \item{.gc}{integer, specifying how often gc() is executed to free up memory}
 }
 \description{
-Replaces \link{birdNET_process_batch}
+Split execution of \link{birdNET_process} in sets of wave files
 }

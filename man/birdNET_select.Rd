@@ -6,7 +6,7 @@
 \usage{
 birdNET_select(
   path = NULL,
-  model = c("BirdNET v2.4", "Perch v2"),
+  model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2"),
   slist = system.file("extdata/ornitho_de.txt", package = "MonitoR"),
   .filter_labels = TRUE
 )
@@ -14,7 +14,7 @@ birdNET_select(
 \arguments{
 \item{path}{path to results}
 
-\item{model}{one of 'BirdNET v2.4' or 'Perch v2'}
+\item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 
 \item{slist}{path to custom species list}
 

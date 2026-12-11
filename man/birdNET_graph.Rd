@@ -7,7 +7,7 @@
 birdNET_graph(
   db,
   taxon,
-  model = c("BirdNET v2.4", "Perch v2", "combined"),
+  model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2", "combined"),
   lang = c("en", "de"),
   .location,
   .lat,

@@ -9,7 +9,7 @@ filter_audacity_labels(path, model, slist)
 \arguments{
 \item{path}{path to results}
 
-\item{model}{one of 'BirdNET v2.4' or 'Perch v2'}
+\item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 
 \item{slist}{path to custom species list}
 }

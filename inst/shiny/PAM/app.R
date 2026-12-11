@@ -69,7 +69,7 @@ ui <- page_navbar(
                       choices = c("AudioMoth", "SongMeter")),
           textInput("micro", "Ext. Mic.", value = ""),
           selectInput("model", "AI Model",
-                      choices = c("BirdNET v2.4", "Perch v2"))
+                      choices = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2"))
         ),
         ## BirdNET settings
         layout_columns(
@@ -446,7 +446,7 @@ server <- function(input, output, session) {
       MonitoR::run_birdnet(
         wave_files          = wav_files,
         min_confidence      = input$min_conf,
-        chunk_overlap_s     = input$overlap,
+        overlap             = input$overlap,
         sigmoid_sensitivity = input$sensitivity,
         model               = input$model,
         skip.existing.results = input$rerun)
@@ -462,7 +462,7 @@ server <- function(input, output, session) {
     add_log(paste('Reformatting', input$model, 'results ...'))
     message(paste('Reformatting', input$model, 'results ...'))
     tryCatch({
-      meta <- NocMigR2::BirdNET_meta(
+      meta <- MonitoR::meta(
         Location    = if (nzchar(input$location)) input$location else NA,
         Lat         = input$lat,
         Lon         = input$lon,
@@ -471,7 +471,7 @@ server <- function(input, output, session) {
         Min_conf    = input$min_conf,
         Overlap     = input$overlap,
         Sensitivity = input$sensitivity,
-        Slist       = input$model #input$slist
+        model       = input$model #input$slist
       )
       data <- lapply(
         selected_dir(), NocMigR2::BirdNET,
@@ -530,7 +530,7 @@ server <- function(input, output, session) {
     message("Archiving results (single records) ...")
     tryCatch({
       NocMigR2::BirdNET_archive_pam(
-        BirdNET_results = file.path(selected_dir(), ifelse(input$model == 'BirdNET v2.4', "BirdNET.xlsx", "Perch.xlsx")),
+        BirdNET_results = file.path(selected_dir(), ifelse(input$model == 'Perch v2', "Perch.xlsx", "BirdNET.xlsx")),
         path2archive    = selected_archive(),
         db.xlsx         = selected_db(),
         db.gpkg         = selected_gpkg()
@@ -551,7 +551,7 @@ server <- function(input, output, session) {
         path       = selected_dir(),
         archive    = selected_archive(),
         recursive  = F,
-        pattern    = ifelse(input$model == 'BirdNET v2.4', "BirdNET.xlsx", "Perch.xlsx"),
+        pattern    = ifelse(input$model == 'Perch v2', "Perch.xlsx", "BirdNET.xlsx"),
         .plot      = T,
         .overwrite = F)
       add_log("Archiving (merged records) completed")
@@ -566,9 +566,9 @@ server <- function(input, output, session) {
 
   observeEvent(input$load_results, {
     req(selected_dir())
-    fp <- file.path(selected_dir(), ifelse(input$model == 'BirdNET v2.4', "BirdNET.xlsx", "Perch.xlsx"))
+    fp <- file.path(selected_dir(), ifelse(input$model == 'Perch v2', "Perch.xlsx", "BirdNET.xlsx"))
     if (!file.exists(fp)) {
-      showNotification(paste(ifelse(input$model == 'BirdNET v2.4', "BirdNET.xlsx", "Perch.xlsx")), "not found. Run the workflow first.", type = "error")
+      showNotification(paste(ifelse(input$model == 'Perch v2', "Perch.xlsx", "BirdNET.xlsx")), "not found. Run the workflow first.", type = "error")
       return()
     }
 
@@ -589,10 +589,10 @@ server <- function(input, output, session) {
   # Save edited data back to xlsx
   observeEvent(input$save_results, {
     req(results_data(), selected_dir())
-    fp <- file.path(selected_dir(), ifelse(input$model == 'BirdNET v2.4', "BirdNET.xlsx", "Perch.xlsx"))
+    fp <- file.path(selected_dir(), ifelse(input$model == 'Perch v2', "Perch.xlsx", "BirdNET.xlsx"))
     tryCatch({
       # Write Records sheet; preserve Meta sheet if present
-      meta_fp <- file.path(selected_dir(), ifelse(input$model == 'BirdNET v2.4', "BirdNET.xlsx", "Perch.xlsx"))
+      meta_fp <- file.path(selected_dir(), ifelse(input$model == 'Perch v2', "Perch.xlsx", "BirdNET.xlsx"))
       meta_df <- tryCatch(read_xlsx(meta_fp, sheet = "Meta"), error = function(e) NULL)
       sheets <- list(Records = results_data())
       if (!is.null(meta_df)) sheets$Meta <- meta_df
@@ -675,7 +675,7 @@ server <- function(input, output, session) {
     df <- filtered_data()
 
     file_col <- "File"
-      if (!is.null(file_col) && nrow(df) > 0) {
+    if (!is.null(file_col) && nrow(df) > 0) {
       df <- df |>
         mutate(
           !!file_col := paste0(

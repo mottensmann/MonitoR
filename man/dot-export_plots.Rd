@@ -2,17 +2,19 @@
 % Please edit documentation in R/utils.R
 \name{.export_plots}
 \alias{.export_plots}
-\title{Export plots}
+\title{Export plots
+#' @inheritParams birdNET_process}
 \usage{
 .export_plots(
   df,
   path,
   overwrite = F,
   lang = "de",
-  model = c("BirdNET v2.4", "Perch v2", "combined")
+  model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2", "combined")
 )
 }
 \description{
 Export plots
+#' @inheritParams birdNET_process
 }
 \keyword{internal}

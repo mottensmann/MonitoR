@@ -175,9 +175,9 @@ read_audacity <- function(path, pattern = c('BirdNET.results.txt', 'BirdNET.labe
 #' @param x string
 #' @inheritParams birdNET_process
 #' @keywords internal
-split_species_names <- function(x, model = c('BirdNET v2.4', 'Perch v2')) {
+split_species_names <- function(x, model = c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')) {
   model <- match.arg(model)
-  if (model == 'BirdNET v2.4') {
+  if (model %in% c('BirdNET v2.4', 'BirdNET v3.0')) {
     parts <- strsplit(x, "_")
     df <- as.data.frame(do.call(rbind, parts), stringsAsFactors = FALSE)
     names(df) <- c("scientific_name", "common_name")
@@ -331,7 +331,7 @@ filter_audacity_labels <- function(path, model, slist) {
   label <- Taxon <- NA
 
   ## BirdNET vs Perch
-  if (model == 'BirdNET v2.4') {
+  if (model %in% c('BirdNET v2.4', 'BirdNET v3.0')) {
     my_pattern    <- "BirdNET.labels.txt"
   } else if (model == 'Perch v2') {
     my_pattern <- 'Perch.labels.txt'
@@ -370,7 +370,7 @@ filter_audacity_labels <- function(path, model, slist) {
 .read_results <- function(file, model) {
 
   Min_conf <- Overlap <- Sensitivity <- Hz <- Sleep <- Rec <- Verification <-
-    Taxon <- Gain <- NA
+    Taxon <- Gain <- Slist <- NA
 
   cols <- readxl::read_xlsx(file, n_max = 0)
 
@@ -448,7 +448,12 @@ filter_audacity_labels <- function(path, model, slist) {
 #' Export plots
 #'#' @inheritParams birdNET_process
 #' @keywords internal
-.export_plots <- function(df, path, overwrite = F, lang = 'de', model = c("BirdNET v2.4", "Perch v2", "combined")) {
+.export_plots <- function(
+    df,
+    path,
+    overwrite = F,
+    lang = 'de',
+    model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2", "combined")) {
 
   model <- match.arg(model)
 
@@ -536,14 +541,28 @@ filter_audacity_labels <- function(path, model, slist) {
 .birdnet_results_file <- function(wave_files, model) {
   suffix <- switch(model,
                    'BirdNET v2.4' = 'BirdNET.results.txt',
+                   'BirdNET v3.0' = 'BirdNET.results.txt',
                    'Perch v2'     = 'Perch.results.txt')
   paste0(tools::file_path_sans_ext(wave_files), ".", suffix)
 }
 
-.birdnet_load_model <- function(model = 'BirdNET v2.4', language = 'de') {
+#' Load AI classifier using birdnetR
+#'
+#' @param model character. one of c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')
+#' @param language character. language (e.g. "de", "en")
+#' @param type character. "acoustic" or "geo".
+#'
+.birdnet_load_model <- function(
+    model     = c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2'),
+    language  = 'de',
+    type      = c('acoustic', 'geo')) {
+  model <- match.arg(model)
+  type <- match.arg(type)
+
   switch(model,
-         'BirdNET v2.4' = birdnetR::load_birdnet(type = 'acoustic', version = '2.4', language = language),
-         'Perch v2'     = birdnetR::load_perch())
+         'BirdNET v2.4' = birdnetR::birdnet_load(type = type, version = '2.4', language = language),
+         'BirdNET v3.0' = birdnetR::birdnet_load(type = type, version = '3.0', language = language),
+         'Perch v2'     = birdnetR::birdnet_load_perch())
 }
 
 .write_audacity_labels <- function(df, file, model) {

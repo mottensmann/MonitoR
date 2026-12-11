@@ -1,7 +1,7 @@
 #' Export birdnetR predictions as audacity label files (.txt)
 #'
 #' @description
-#' Creates a text file with labels for use in Audacity matching --rtype 'audacity' when using [BirdNET-Analyzer](https://github.com/birdnet-team/BirdNET-Analyzer). Depending on the chosen classifier (\code{BirdNET v2.4} or \code{Perch v2}) output files are named as \code{BirdNET.results.txt} or \code{Perch.results.txt} respectively.
+#' Creates a text file with labels for use in Audacity matching --rtype 'audacity' when using [BirdNET-Analyzer](https://github.com/birdnet-team/BirdNET-Analyzer). Depending on the chosen classifier (\code{BirdNET v2.4}, \code{BirdNET v3.0} or \code{Perch v2}) output files are named as \code{BirdNET.results.txt} or \code{Perch.results.txt} respectively.
 #'
 #'
 #' @param predictions list of data frames returned by \code{birdnetR}
@@ -13,7 +13,7 @@
 #' @importFrom stats na.omit
 #' @export
 #'
-birdnet2audacity <- function(predictions, wave_files, model = c('BirdNET v2.4', 'Perch v2')) {
+birdnet2audacity <- function(predictions, wave_files, model = c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')) {
   model <- match.arg(model)
   if (is.data.frame(predictions)) predictions <- list(predictions)
   #stopifnot(length(predictions) == length(wave_files))
@@ -28,32 +28,33 @@ birdnet2audacity <- function(predictions, wave_files, model = c('BirdNET v2.4', 
 #' Runs \code{birdnetR::predict.birdnet_model_acoustic} with custom settings on audio file.
 #'
 #' @param audio Audio file(s) to process.
-#' @param model One of \code{c('BirdNET v2.4', 'Perch v2')}
-#' @param model.object Optional, model object (e.g. \code{birdnetR::load_birdnet} or \code{birdnetR::load_perch}).
+#' @param model One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}
+#' @param model.object Optional, model object (e.g. \code{birdnetR::birdnet_load} or \code{birdnetR::birdnet_load_perch}).
 #' @param slist Optional. Character vector or list of species names to filter the predictions
 #' @param language Character. defaults to \code{'de'}
 #' @param batch_size Optional. An integer specifying the number of audio segments evaluated per inference call.
 #' @param min_confidence Numeric value to set the minimum confidence threshold for predictions.
-#' @param chunk_overlap_s Numeric value to set the overlap between consecutive segments.
+#' @param overlap Numeric value to set the overlap between consecutive segments.
 #' @param sigmoid_sensitivity Numeric value that adjusts the sensitivity of the sigmoid function. Must be in the interval [0.5, 1.5]. defaults to \code{1.25}
 #'
 #' @param .gc boolean. Toggle garbage collection to take place
 #'
 #' @return An S3 object of class \code{birdnet_prediction_acoustic} and \code{birdnet_prediction} containing the prediction results
-#' @importFrom birdnetR load_birdnet
+#' @importFrom birdnetR birdnet_load
+#' @importFrom birdnetR birdnet_load_perch
 #' @importFrom reticulate py_run_string
-#' @seealso \code{\link[birdnetR:predict.birdnet_model_acoustic]{birdnet.predict()}}
+#' @seealso \code{\link[birdnetR]{birdnet_predict}}
 #' @export
 #'
 birdNET_process <- function(
     audio,
-    model = c('BirdNET v2.4', 'Perch v2'),
+    model = c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2'),
     model.object = NULL,
     slist = NULL,
     language = 'de',
     batch_size = 1,
     min_confidence = 0.7,
-    chunk_overlap_s = 0,
+    overlap = 0,
     sigmoid_sensitivity = 1.25,
     .gc = T) {
 
@@ -62,16 +63,15 @@ birdNET_process <- function(
   if (is.null(model.object)) model.object <- .birdnet_load_model(model, language)
 
   ## Predict species
-  results <- stats::predict(
-    object = model.object,
-    files = tools::file_path_as_absolute(audio),
-    min_confidence = min_confidence,
-    chunk_overlap_s = chunk_overlap_s,
+  results <- birdnetR::birdnet_predict(
+    model               = model.object,
+    files               = tools::file_path_as_absolute(audio),
+    min_confidence      = min_confidence,
+    overlap             = overlap,
     sigmoid_sensitivity = sigmoid_sensitivity,
-    top_k = 1,
-    species_list = slist,
-    batch_size = batch_size,
-    verbose = FALSE)
+    top_k               = 1,
+    species_list        = slist,
+    batch_size          = batch_size)
 
   ## try to free memory
   if (isTRUE(.gc)) {
@@ -84,6 +84,57 @@ birdNET_process <- function(
 
 }
 
+#' Write metadata of a recording project
+#'
+#' @description
+#' Add metadata to recording summary. Including
+#' (1) Recording location and parameters
+#' (2) BirdNET analysis settings
+#'
+#' @param Lat latitude
+#' @param Lon longitude
+#' @param Location location name
+#' @param Device recording device
+#' @param Micro external microphone. default 'none'
+#' @param Min_conf min_conf used in BirdNET-Analyzer
+#' @param Overlap overlap used in BirdNET-Analyzer
+#' @param Sensitivity sensitivity used in BirdNET-Analyzer
+#' @param model path to slist used in BirdNET-Analyzer. default full model \code{'BirdNET_V2.4'}
+#' @return data frame
+#' @export
+#'
+meta <- function(
+    Location = NA,
+    Lat = NA,
+    Lon = NA,
+    Device = NA,
+    Micro = NA,
+    Min_conf = 0.7,
+    Overlap = 0,
+    Sensitivity = 1.25,
+    model = c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')) {
+
+  model <- match.arg(model)
+
+  # Device <- match.arg(Device)
+  # Micro <- match.arg(Micro)
+
+  data.frame(Location,
+             Lat,
+             Lon,
+             From = NA,
+             To = NA,
+             Duration = NA,
+             Device,
+             Micro,
+             Min_conf,
+             Overlap,
+             Sensitivity,
+             Slist = model)
+
+}
+
+
 #' Read and subset species list from models
 #'
 #' @inheritParams birdNET_process
@@ -92,7 +143,7 @@ birdNET_process <- function(
 #' @export
 #'
 read_birdnet_slist <- function(
-    model = c('BirdNET v2.4', 'Perch v2'),
+    model = c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2'),
     language = 'de',
     .cached = F) {
 
@@ -101,14 +152,16 @@ read_birdnet_slist <- function(
   if (isFALSE(.cached)) {
     ## read model
     if (model == 'BirdNET v2.4') {
-      selected_model = birdnetR::load_birdnet(type = 'acoustic', version = '2.4', language = language)
+      selected_model = birdnetR::birdnet_load(type = 'acoustic', version = '2.4', language = language)
+    } else if (model == 'BirdNET v3.0') {
+      selected_model = birdnetR::birdnet_load(type = 'acoustic', version = '3.0', language = language)
     } else if (model == 'Perch v2') {
-      selected_model = birdnetR::load_perch()
+      selected_model = birdnetR::birdnet_load_perch()
     }
     ## read labels
-    slist <- birdnetR::get_species_list(selected_model)
+    slist <- birdnetR::birdnet_list_species(selected_model)
 
-    if (model == 'BirdNET v2.4') {
+    if (model %in% c('BirdNET v2.4', 'BirdNET v3.0')) {
       ## format slist
       slist <- lapply(slist, function(name) {
         out <- stringr::str_split(name, "_")
@@ -130,7 +183,11 @@ read_birdnet_slist <- function(
                                  delim = " ",
                                  col_names = c('name', 'name_scientific', 'name_de'),
                                  show_col_types = F)
-
+    } else if (model == 'BirdNET v3.0') {
+        slist <- readr::read_delim(system.file("extdata/BirdNET_v3.0.txt", package = "MonitoR"),
+                                   delim = " ",
+                                   col_names = c('name', 'name_scientific', 'name_de'),
+                                   show_col_types = F)
     } else if (model == 'Perch v2') {
       slist <- readr::read_delim(system.file("extdata/Perch_v2_slist.txt", package = "MonitoR"),
                                  delim = " ",
@@ -188,7 +245,7 @@ write_birdnet_slist <- function(
 #'
 #' @param path path to results
 #' @param slist path to custom species list
-#' @param model one of 'BirdNET v2.4' or 'Perch v2'
+#' @inheritParams birdNET_process
 #' @param .filter_labels boolean
 #' @importFrom dplyr filter
 #' @importFrom NocMigR2 reformat_xlsx
@@ -196,21 +253,21 @@ write_birdnet_slist <- function(
 #'
 birdNET_select <- function(
     path = NULL,
-    model = c('BirdNET v2.4', 'Perch v2'),
+    model = c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2'),
     slist = system.file("extdata/ornitho_de.txt", package = "MonitoR"),
     .filter_labels = TRUE) {
 
   Taxon <- NULL
   model <- match.arg(model)
 
-  if (model ==        'BirdNET v2.4') {
+  if (model %in%      c('BirdNET v2.4', 'BirdNET v3.0')) {
     xlsx <-           'BirdNET.xlsx'
 
   } else if (model == 'Perch v2') {
     xlsx <-           'Perch.xlsx'
   }
 
-  ## 'BirdNET v2.4'
+  ## 'BirdNET v2.4', 'BirdNET v3.0'
   mlist <- read_birdnet_slist(.cached = T, model = model)
   slist <- readr::read_delim(slist, delim = "_", col_names = c('name_scientific', 'name_de'), show_col_types = F)
   slist[['name']] <- paste0(slist[["name_scientific"]], '_', slist[["name_de"]])
@@ -239,9 +296,6 @@ birdNET_select <- function(
 
 #' Split execution of \link{birdNET_process} in sets of wave files
 #'
-#' @description
-#' Replaces \link{birdNET_process_batch}
-#'
 #' @inheritParams birdNET_process
 #' @param wave_files audio files to process
 #' @param skip.existing.results boolean
@@ -250,12 +304,12 @@ birdNET_select <- function(
 #'
 run_birdnet <- function(
     wave_files,
-    model = c('BirdNET v2.4', 'Perch v2'),
+    model = c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2'),
     slist = NULL,
     language = 'de',
     batch_size = 1,
     min_confidence = 0.7,
-    chunk_overlap_s = 0,
+    overlap = 0,
     sigmoid_sensitivity = 1.25,
     skip.existing.results = FALSE,
     .gc = 5) {
@@ -279,7 +333,7 @@ run_birdnet <- function(
   pb <- utils::txtProgressBar(min = 0, max = n, style = 3)
   predictions <- lapply(seq_len(n), function(i) {
     cat(paste('Process ', basename(wave_files[[i]]), '-', i, 'out of', n,
-               '[', format(Sys.time()), ']', "\n"))
+              '[', format(Sys.time()), ']', "\n"))
     utils::setTxtProgressBar(pb, i)
     cat("\n")
     results <- birdNET_process(model = model,
@@ -289,7 +343,7 @@ run_birdnet <- function(
                                slist = slist,
                                batch_size = batch_size,
                                min_confidence = min_confidence,
-                               chunk_overlap_s = chunk_overlap_s,
+                               overlap = overlap,
                                sigmoid_sensitivity = sigmoid_sensitivity,
                                .gc = (i %% .gc == 0))
     ## export audacity labels

@@ -4,7 +4,13 @@
 \alias{results_condense}
 \title{Condense results by taxon for an entire PAM session}
 \usage{
-results_condense(data_df, archive, .plot = TRUE, .overwrite = FALSE)
+results_condense(
+  data_df,
+  archive,
+  .plot = TRUE,
+  .overwrite = FALSE,
+  model = c("BirdNET v2.4", "Perch v2", "combined")
+)
 }
 \arguments{
 \item{data_df}{data frame}
@@ -14,6 +20,8 @@ results_condense(data_df, archive, .plot = TRUE, .overwrite = FALSE)
 \item{.plot}{boolean}
 
 \item{.overwrite}{boolean}
+
+\item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 }
 \description{
 Condense results by taxon for an entire PAM session
