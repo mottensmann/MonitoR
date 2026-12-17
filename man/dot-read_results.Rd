@@ -7,11 +7,17 @@
 .read_results(file, model)
 }
 \arguments{
-\item{file}{file}
+\item{file}{Path to the workbook.}
 
 \item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 }
+\value{
+A data frame with `Taxon`, `T1`, `Verification` (`"T"`, `"F"` or
+  `NA`), `Score` and the metadata columns.
+}
 \description{
-Read and format BirdNET.xlsx
+Reads the sheets `Records` and `Meta` of a workbook (12 or 13 columns in
+`Records`), recodes the verification, adds the metadata and keeps taxa with
+at least one verified true positive.
 }
 \keyword{internal}

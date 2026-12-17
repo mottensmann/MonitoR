@@ -2,12 +2,12 @@
 % Please edit documentation in R/utils.R
 \name{rename_photo2datetime}
 \alias{rename_photo2datetime}
-\title{Rename file names to YYYYMMDD_HHMMSS format}
+\title{Rename photo and video files to YYYYMMDD_HHMMSS format}
 \usage{
 rename_photo2datetime(
   input_dir,
   output_dir = NULL,
-  recursive = T,
+  recursive = TRUE,
   pattern = c("JPG", "JPEG", "PNG", "MP4"),
   prefix = NULL,
   dtime = c("ctime", "mtime"),
@@ -15,20 +15,39 @@ rename_photo2datetime(
 )
 }
 \arguments{
-\item{input_dir}{input folder}
+\item{input_dir}{Input folder.}
 
-\item{output_dir}{output folder}
+\item{output_dir}{Output folder. Created if necessary. `NULL` (default)
+renames in place.}
 
-\item{recursive}{boolean}
+\item{recursive}{Logical. Search `input_dir` recursively?}
 
-\item{pattern}{file extension}
+\item{pattern}{Character vector of file extensions (case-insensitive).}
 
-\item{prefix}{string}
+\item{prefix}{Optional string prepended to the new file names.}
 
-\item{dtime}{'mtime' or 'ctime'}
+\item{dtime}{`"ctime"` or `"mtime"`. File system time used for extensions
+other than `JPG`, `JPEG`, `PNG` and `MP4`.}
 
-\item{tz}{time zone}
+\item{tz}{Time zone of the new file names. `""` is the local time zone.}
+}
+\value{
+Invisibly, a data frame with the columns `from`, `to` and `success`.
 }
 \description{
-Retrieve timestamps from file meta data and rename accordingly. If output_dir is specified files are copied, otherwise renamed.
+Retrieves timestamps from the file meta data (EXIF) and renames the files
+accordingly. If `output_dir` is specified the files are copied, otherwise
+they are renamed in place. Files without a timestamp, or whose new name
+would overwrite an existing file, are skipped with a warning.
+}
+\details{
+Timestamps are read from the EXIF tag `DateTimeOriginal` (`JPG`, `JPEG`,
+`PNG`) or `CreateDate` (`MP4`, stored in UTC and converted to `tz`). For all
+other extensions the file system time selected by `dtime` is used. If several
+files share the same timestamp, a running number is appended to those files.
+}
+\examples{
+\dontrun{
+rename_photo2datetime("~/Fotos/2024-05", pattern = c("JPG", "MP4"), prefix = "cam1")
+}
 }

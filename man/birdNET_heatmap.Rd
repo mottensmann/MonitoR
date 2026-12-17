@@ -2,34 +2,48 @@
 % Please edit documentation in R/visuals.R
 \name{birdNET_heatmap}
 \alias{birdNET_heatmap}
-\title{Heatmap of BirdNET detections}
+\title{Heatmap of the detections of a taxon}
 \usage{
 birdNET_heatmap(
   db,
   taxon,
   model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2", "combined"),
   lang = c("en", "de"),
-  .location,
-  .lat,
-  .lon
+  .location = NULL,
+  .lat = NULL,
+  .lon = NULL
 )
 }
 \arguments{
-\item{db}{data frame or path to xlsx file}
+\item{db}{Either a data frame with the records (columns `Taxon`, `T1`,
+`Verification`), or the path to a results workbook: a directory
+containing `BirdNET.xlsx` / `Perch.xlsx` (depending on `model`), or the
+path of an xlsx file itself (required for `model = "combined"`). If a
+path is given, location and coordinates are taken from the sheet `Meta`.}
 
-\item{taxon}{Taxon name (matched against the \code{Taxon} column)}
+\item{taxon}{Taxon name (matched against the column `Taxon`).
+or `"combined"`. Used to locate the workbook and in the plot caption.}
 
-\item{model}{Model used to classify; one of \code{"BirdNET_V2.4"} or
-\code{"Perch v2"}}
+\item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 
-\item{lang}{language ('de' or 'en')}
+\item{lang}{Language of the labels, `"en"` or `"de"`.}
 
-\item{.location}{location (optional)}
+\item{.location}{Location name (optional, used in the caption).}
 
-\item{.lat}{latitude (optiona)}
-
-\item{.lon}{longitude (optiona)}
+\item{.lat, .lon}{Latitude and longitude (optional, used in the caption).}
+}
+\value{
+A `ggplot` object.
 }
 \description{
-Heatmap of BirdNET detections
+Number of events per day (x) and hour (y). The date axis spans the whole
+session.
+}
+\examples{
+\dontrun{
+birdNET_heatmap("Path_to_Files", taxon = "Rotkehlchen", lang = "de")
+}
+}
+\seealso{
+[birdNET_graph()], [export_visuals()]
 }

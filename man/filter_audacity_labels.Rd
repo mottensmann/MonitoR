@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils.R
 \name{filter_audacity_labels}
 \alias{filter_audacity_labels}
-\title{Filter label.txt based on matches with slist}
+\title{Filter Audacity label files by a species list}
 \usage{
 filter_audacity_labels(path, model, slist)
 }
@@ -13,6 +13,13 @@ filter_audacity_labels(path, model, slist)
 
 \item{slist}{path to custom species list}
 }
-\description{
-Filter label.txt based on matches with slist
+\value{
+Invisibly, a list with the paths of the files processed.
 }
+\description{
+Keeps only the labels whose taxon is part of `slist` and **overwrites** the
+label files (`BirdNET.labels.txt` / `Perch.labels.txt`) found below `path`.
+A label is kept if it equals a German name of `slist` or starts with one
+followed by a blank (e.g. a trailing score).
+}
+\keyword{internal}

@@ -43,187 +43,206 @@ ui <- page_navbar(
 
     layout_columns(
       col_widths = c(6, 6),
-      card(
-        card_header("Data Settings"),
-        shinyDirButton("path", "Select input directory", "Please select a folder"),
+      card(card_header("Data Settings"),
+           input_switch("recursive",  "Recursive directory search",          value = TRUE),
+           input_switch("rerun",    "Skip existing results", value = TRUE),
+           selectInput( "lang",      "Language",    choices = c("de", "en")),
+           numericInput("nmax",   "Max events (extract)",  value = 99),
+           numericInput("nval",   "Max events (validate)",  value = 10)),
+
+    card(card_header("Meta Data"),
+         layout_columns(
+           col_widths = c(4, 4, 4),
+           textInput("location", "Location", value = "None"),
+           numericInput("lat",   "Lat (N)",  value = NA),
+           numericInput("lon",   "Lon (E)",  value = NA)),
+         layout_columns(
+           col_widths = c(4, 4,4),
+           selectInput("device", "Recorder",
+                       choices = c("AudioMoth", "SongMeter")),
+           textInput("micro", "Ext. Mic.", value = ""),
+           selectInput("model", "AI Model",
+                       choices = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2"))
+         ),
+         layout_columns(
+           col_widths = c(4, 4, 4),
+           numericInput("min_conf", "Min. Conf.",
+                        value = 0.7,  min = 0,   max = 1,   step = 0.05),
+           numericInput("overlap", "Overlap",
+                        value = 0,    min = 0,   max = 1,   step = 0.1),
+           numericInput("sensitivity", "Sensitivity",
+                        value = 1.25, min = 0.5, max = 1.5, step = 0.05)
+         ),
+    )
+  ),
+
+  card(
+    card_header("File Settings"),
+    layout_columns(
+      col_widths = c(6, 6),
+      div(
+        tags$label("Input", class = "form-label"),
+        shinyDirButton(
+          "path",
+          "Select directory",
+          "Select directory", class = "w-100"),
         div(class = "mt-2 p-2 bg-light rounded text-monospace text-break",
             style = "font-size: 0.9rem; min-height: 40px;",
-            textOutput("path_display")),
-        input_switch("recursive",  "Recursive directory search",          value = TRUE),
-        input_switch("rerun",    "Skip existing results", value = TRUE),
-        selectInput( "lang",      "Language",    choices = c("de", "en")),
+            textOutput("path_display"))
       ),
-      card(
-        card_header("Meta Data"),
-        ## location
-        layout_columns(
-          col_widths = c(4, 4, 4),
-          textInput("location", "Location", value = "None"),
-          numericInput("lat",   "Lat (N)",  value = NA),
-          numericInput("lon",   "Lon (E)",  value = NA)
+      div(
+        tags$label("Archive", class = "form-label"),
+        shinyDirButton(
+          "path2archive",
+          "Select directory",
+          "Select directory", class = "w-100"),
+        div(class = "mt-2 p-2 bg-light rounded text-monospace text-break",
+            style = "font-size: 0.9rem; min-height: 40px;",
+            textOutput("path2archive_display"))
+      ),
+      div(
+        tags$label("Database (.xlsx)", class = "form-label"),
+        shinyFilesButton(
+          "db",
+          "Select archive (db.xlsx)",
+          "Select database (db.xlsx)",
+          multiple = FALSE, class = "w-100"),
+        div(class = "mt-2 p-2 bg-light rounded text-monospace text-break",
+            style = "font-size: 0.9rem; min-height: 40px;",
+            textOutput("db_display"))
+      ),
+      div(
+        tags$label("Database (.gpkg)", class = "form-label"),
+        shinyFilesButton(
+          "gpkg",
+          "Select archive (pam_db.gpkg)",
+          "Select archive (pam_db.gpkg)",
+          multiple = FALSE, class = "w-100"),
+        div(class = "mt-2 p-2 bg-light rounded text-monospace text-break",
+            style = "font-size: 0.9rem; min-height: 40px;",
+            textOutput("gpkg_display"))
+      ),
+      div(
+        tags$label("Archive (Backup)", class = "form-label"),
+        shinyDirButton(
+          "path2backup",
+          "Select directory",
+          "Select directory",
+          multiple = FALSE, class = "w-100"),
+        div(class = "mt-2 p-2 bg-light rounded text-monospace text-break",
+            style = "font-size: 0.9rem; min-height: 40px;",
+            textOutput("path2backup_display"))
+      )
+    )
+  )
+),
+
+### Tab 2: Processing --------------------------------------
+nav_panel(
+  title = "Processing",
+  icon  = bsicons::bs_icon("play-btn"),
+
+  layout_columns(
+    col_widths = c(3, 9),
+    card(
+      card_header("Run Steps"),
+      p(class = "text-muted small", "Execute each step in sequence."),
+      accordion(
+        open = TRUE,
+
+        accordion_panel(
+          title = "1 · Preprocessing",
+          icon  = bsicons::bs_icon("folder2-open"),
+          actionButton("run_rename", "Rename files to datetime",
+                       class = "btn-outline-success w-100 mb-1"),
+          actionButton("run_split_waves", "Split waves",
+                       class = "btn-outline-success w-100 mb-1")
         ),
-        ## recorder
-        layout_columns(
-          col_widths = c(4, 4,4),
-          selectInput("device", "Recorder",
-                      choices = c("AudioMoth", "SongMeter")),
-          textInput("micro", "Ext. Mic.", value = ""),
-          selectInput("model", "AI Model",
-                      choices = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2"))
+
+        accordion_panel(
+          title = "2 · AI Classification",
+          icon  = bsicons::bs_icon("cpu"),
+          #hr(class = "my-2"),
+          actionButton("run_birdnet_r", "Run BirdNET (birdnetR)",
+                       class = "btn-outline-success w-100")
         ),
-        ## BirdNET settings
-        layout_columns(
-          col_widths = c(4, 4, 4),
-          numericInput("min_conf", "Min. Conf.",
-                       value = 0.7,  min = 0,   max = 1,   step = 0.05),
-          numericInput("overlap", "Overlap",
-                       value = 0,    min = 0,   max = 1,   step = 0.1),
-          numericInput("sensitivity", "Sensitivity",
-                       value = 1.25, min = 0.5, max = 1.5, step = 0.05)
+
+        accordion_panel(
+          title = "3 · Postprocessing",
+          icon  = bsicons::bs_icon("file-earmark-spreadsheet"),
+          actionButton("run_format",  "Format results",
+                       class = "btn-outline-success w-100 mb-1"),
+          actionButton("run_filter",  "Filter by species (ornitho_de)",
+                       class = "btn-outline-success w-100 mb-1"),
+          actionButton("run_extract", "Extract detections",
+                       class = "btn-outline-success w-100")
         ),
+
+        accordion_panel(
+          title = "4 · Archiving",
+          icon  = bsicons::bs_icon("archive"),
+          actionButton("run_visuals", "Save visuals",
+                       class = "btn-outline-success w-100"),
+          actionButton("run_archive", "Archive (single records)",
+                       class = "btn-outline-danger w-100"),
+          actionButton("run_results_db", "Archive (merged records)",
+                       class = "btn-outline-danger w-100"),
+          actionButton("run_results_backup", "Archive (backup)",
+                       class = "btn-outline-danger w-100"))
       )
     ),
 
     card(
-      card_header("Archive Settings"),
-      layout_columns(
-        col_widths = c(6, 6, 6),
-        div(
-          tags$label("Archive path", class = "form-label"),
-          shinyDirButton(
-            "path2archive",
-            "Select archive directory",
-            "Please select a folder", class = "w-100"),
-          div(class = "mt-2 p-2 bg-light rounded text-monospace text-break",
-              style = "font-size: 0.9rem; min-height: 40px;",
-              textOutput("path2archive_display"))
-        ),
-        div(
-          tags$label("Database path (.xlsx)", class = "form-label"),
-          shinyFilesButton(
-            "db", "Select database (db.xlsx)", "Please select the database file",
-            multiple = FALSE, class = "w-100"),
-          div(class = "mt-2 p-2 bg-light rounded text-monospace text-break",
-              style = "font-size: 0.9rem; min-height: 40px;",
-              textOutput("db_display"))
-        ),
-        div(
-          tags$label("Database path (.gpkg)", class = "form-label"),
-          shinyFilesButton(
-            "gpkg", "Select database (db.gpkg)", "Please select the database file",
-            multiple = FALSE, class = "w-100"),
-          div(class = "mt-2 p-2 bg-light rounded text-monospace text-break",
-              style = "font-size: 0.9rem; min-height: 40px;",
-              textOutput("gpkg_display"))
-        )
-      )
-    )
-  ),
-
-  ### Tab 2: Processing --------------------------------------
-  nav_panel(
-    title = "Processing",
-    icon  = bsicons::bs_icon("play-btn"),
-
-    layout_columns(
-      col_widths = c(3, 9),
-      card(
-        card_header("Run Steps"),
-        p(class = "text-muted small", "Execute each step in sequence."),
-        accordion(
-          open = TRUE,
-
-          accordion_panel(
-            title = "1 · Preprocessing",
-            icon  = bsicons::bs_icon("folder2-open"),
-            actionButton("run_rename", "Rename files to datetime",
-                         class = "btn-outline-success w-100 mb-1"),
-            actionButton("run_split_waves", "Split waves",
-                         class = "btn-outline-success w-100 mb-1")
-          ),
-
-          accordion_panel(
-            title = "2 · AI Classification",
-            icon  = bsicons::bs_icon("cpu"),
-            #hr(class = "my-2"),
-            actionButton("run_birdnet_r", "Run BirdNET (birdnetR)",
-                         class = "btn-outline-success w-100")
-          ),
-
-          accordion_panel(
-            title = "3 · Postprocessing",
-            icon  = bsicons::bs_icon("file-earmark-spreadsheet"),
-            actionButton("run_format",  "Format results",
-                         class = "btn-outline-success w-100 mb-1"),
-            actionButton("run_filter",  "Filter by species (ornitho_de)",
-                         class = "btn-outline-success w-100 mb-1"),
-            actionButton("run_extract", "Extract detections",
-                         class = "btn-outline-success w-100")
-          ),
-
-          accordion_panel(
-            title = "4 · Archiving",
-            icon  = bsicons::bs_icon("archive"),
-            actionButton("run_visuals", "Save visuals",
-                         class = "btn-outline-success w-100"),
-            actionButton("run_archive", "Archive (single records)",
-                         class = "btn-outline-danger w-100"),
-            actionButton("run_results_db", "Archive (merged records)",
-                         class = "btn-outline-danger w-100"))
-        )
+      full_screen = TRUE,
+      card_header(
+        class = "d-flex justify-content-between align-items-center",
+        "Log",
+        actionButton("clear_log", "Clear",
+                     class = "btn-sm btn-outline-secondary")
       ),
-
-      card(
-        full_screen = TRUE,
-        card_header(
-          class = "d-flex justify-content-between align-items-center",
-          "Log",
-          actionButton("clear_log", "Clear",
-                       class = "btn-sm btn-outline-secondary")
-        ),
-        verbatimTextOutput("log", placeholder = TRUE)
-      )
+      verbatimTextOutput("log", placeholder = TRUE)
     )
-  ),
+  )
+),
 
-  ### Tab 3: Results -----------------------------------------
-  nav_panel(
-    title = "Results",
-    icon  = bsicons::bs_icon("database"),
+### Tab 3: Results -----------------------------------------
+nav_panel(
+  title = "Results",
+  icon  = bsicons::bs_icon("database"),
 
-    layout_columns(
-      col_widths = c(3, 9),
+  layout_columns(
+    col_widths = c(3, 9),
 
-      card(
-        card_header("Controls"),
-        actionButton("load_results", paste('Load', 'results'),
-                     icon = icon("folder-open"), class = "btn-primary w-100 mb-3"),
-        actionButton("save_results", paste('Save', 'results'),
-                     icon = icon("floppy-disk"), class = "btn-success w-100 mb-3"),
-        uiOutput("taxon_ui"),
-        input_switch("sync_filter",    "Filter table by taxon",  value = TRUE),
-        input_switch("filter_quality", "Show 'Validate !' only", value = FALSE),
-        hr(),
-        uiOutput("summary_boxes")
+    card(
+      card_header("Controls"),
+      actionButton("load_results", paste('Load', 'results'),
+                   icon = icon("folder-open"), class = "btn-primary w-100 mb-3"),
+      actionButton("save_results", paste('Save', 'results'),
+                   icon = icon("floppy-disk"), class = "btn-success w-100 mb-3"),
+      uiOutput("taxon_ui"),
+      input_switch("sync_filter",    "Filter table by taxon",  value = TRUE),
+      input_switch("filter_quality", "Show 'Validate !' only", value = FALSE),
+      hr(),
+      uiOutput("summary_boxes")
+    ),
+
+    navset_card_underline(
+      full_screen = TRUE,
+      nav_panel(
+        "Detections",
+        DT::dataTableOutput("results_table")
       ),
-
-      navset_card_underline(
-        full_screen = TRUE,
-        nav_panel(
-          "Detections",
-          DT::dataTableOutput("results_table")
-        ),
-        nav_panel(
-          "Activity plot",
-          plotOutput("activity_plot", height = "420px")
-        ),
-        nav_panel(
-          "Heatmap",
-          plotOutput("heatmap_plot", height = "420px")
-        )
+      nav_panel(
+        "Activity plot",
+        plotOutput("activity_plot", height = "420px")
+      ),
+      nav_panel(
+        "Heatmap",
+        plotOutput("heatmap_plot", height = "420px")
       )
     )
   )
+)
 )
 
 
@@ -257,7 +276,11 @@ server <- function(input, output, session) {
   cache_file <- path.expand("~/.monitor.txt")
 
   read_cache <- function() {
-    defaults <- list(path = roots[1], path2archive = roots[1], db = "", gpkg = "")
+    defaults <- list(path = "",
+                     path2archive = "",
+                     db = "",
+                     gpkg = "",
+                     path2backup = "")
     tryCatch({
       if (!file.exists(cache_file)) return(defaults)
       lines <- readLines(cache_file, warn = FALSE)
@@ -314,6 +337,24 @@ server <- function(input, output, session) {
 
   output$path2archive_display <- renderText({
     path <- selected_archive()
+    if (is.null(path) || !nzchar(path)) "No folder selected" else path
+  })
+
+  # --- input$path2archive_backup (backup archive folder) ---
+  last_backup <- if (dir.exists(cache$path2backup)) cache$path2backup else roots[1]
+  selected_backup <- reactiveVal(last_backup)
+
+  shinyDirChoose(input, "path2backup", roots = roots, session = session)
+  observeEvent(input$path2backup, {
+    if (is.null(input$path2backup) || any(is.na(input$path2backup))) return()
+    new_dir <- parseDirPath(roots, input$path2backup)
+    if (length(new_dir) == 0 || !nzchar(new_dir)) return()
+    selected_backup(new_dir)
+    write_cache("path2backup", new_dir)
+  })
+
+  output$path2backup_display <- renderText({
+    path <- selected_backup()
     if (is.null(path) || !nzchar(path)) "No folder selected" else path
   })
 
@@ -507,8 +548,9 @@ server <- function(input, output, session) {
       lapply(
         selected_dir(), NocMigR2::BirdNET_extract,
         hyperlink = FALSE,
-        model     = input$model
-      )
+        model     = input$model,
+        nmax      = input$nmax,
+        nval      = input$nval)
       add_log("Extraction completed")
     }, error = function(e) add_log(e$message, "ERROR"))
   })
@@ -559,7 +601,22 @@ server <- function(input, output, session) {
     }, error = function(e) add_log(e$message, "ERROR"))
   })
 
-
+  ### Step 4.4: Archive (Backup) ---------------------------------------
+  observeEvent(input$run_results_backup, {
+    req(selected_dir(), selected_archive(), selected_db(), selected_gpkg())
+    add_log("Backup archived results ...")
+    message("Backup archived results ...\n")
+    tryCatch({
+      dir_to <- selected_backup()
+      MonitoR::results_backup(
+        dir_from   = selected_archive(),
+        dir_to     = dir_to,
+        gpkg_from  = selected_gpkg(),
+        gpkg_to    = file.path(dirname(dir_to), basename(selected_gpkg())))
+      add_log("Backup archived results completed")
+      message("Backup archived results completed\n")
+    }, error = function(e) add_log(e$message, "ERROR"))
+  })
 
   ### Results: load BirdNET.xlsx -----------------------------
   results_data <- reactiveVal(NULL)

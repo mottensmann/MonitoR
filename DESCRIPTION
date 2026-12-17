@@ -19,7 +19,6 @@ Imports:
   exifr,
   ggplot2,
   lubridate,
-  methods,
   NocMigR2,
   openxlsx,
   patchwork,
@@ -38,8 +37,7 @@ Imports:
 Remotes: 
   mottensmann/NocMigR2,
   birdnet-team/birdnetR
-Config/roxygen2/version: 8.0.0
-RoxygenNote: 8.0.0
+Config/roxygen2/version: 8.1.2
 Suggests: 
     bsicons,
     DT,

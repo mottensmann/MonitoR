@@ -2,16 +2,33 @@
 % Please edit documentation in R/utils.R
 \name{split_waves}
 \alias{split_waves}
-\title{Split wave files in 10 minute segments}
+\title{Split long wave files into 10 minute segments}
 \usage{
-split_waves(path, pattern = c(".wav", ".mp3"))
+split_waves(path, pattern = c(".wav"))
 }
 \arguments{
-\item{path}{path}
+\item{path}{Directory to search (recursively).}
 
-\item{pattern}{file format, .wav or .mp3}
+\item{pattern}{File format. Only `.wav` is supported.}
+}
+\value{
+Invisibly, a character vector with the paths of the segments written.
 }
 \description{
-Split long wave files in segments and overwrite input files. For safety reasons,
-files are first saved to a directory \code{temp} before replacing the input.
+Splits recordings longer than 10 minutes into segments of 10 minutes. The
+segments are named after their start time (`YYYYMMDD_HHMMSS.WAV`), which is
+derived from the **beginning of the original file name** (which therefore
+must be `YYYYMMDD_HHMMSS...`), and are written to the folder of the original
+file. For safety the segments are first written to a folder `TempDir` in
+`path`, which is removed once all segments were copied successfully.
+}
+\details{
+Recordings of 10 minutes or less are left untouched. The original file is
+only replaced if a segment has exactly the same name; otherwise it is kept
+next to the segments. Folders named `extracted` are skipped.
+}
+\examples{
+\dontrun{
+split_waves(system.file("extdata", "20211220_064253.wav", package = "MonitoR"))
+}
 }

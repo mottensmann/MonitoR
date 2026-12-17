@@ -21,10 +21,10 @@ write_birdnet_slist(
 Write custom species list
 }
 \examples{
-# NOT RUN
-## Read species list of ornitho.de
-# sci_names <- readxl::read_xlsx('~/Artenlisten/Avifauna.xlsx', 'OrnithoV3', 'D7:D798', 'Names')
-## Write species list to file
-# out <- write_birdnet_slist(names[['Names']], "inst/extdata/ornitho_de.txt")
+\dontrun{
+## write pecies list to file
+out <- write_birdnet_slist(c('Bubo bubo', 'Buteo buteo'), "custom_species_list.txt")
+}
+
 
 }

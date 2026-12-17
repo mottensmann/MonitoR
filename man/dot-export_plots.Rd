@@ -2,8 +2,7 @@
 % Please edit documentation in R/utils.R
 \name{.export_plots}
 \alias{.export_plots}
-\title{Export plots
-#' @inheritParams birdNET_process}
+\title{Export plots of a taxon}
 \usage{
 .export_plots(
   df,
@@ -13,8 +12,24 @@
   model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2", "combined")
 )
 }
+\arguments{
+\item{df}{Data frame of the records of a **single** taxon (columns `Taxon`,
+`T1`, `Verification`, `Location`, `Lat`, `Lon`).}
+
+\item{path}{Directory in which the taxon folder is created.}
+
+\item{overwrite}{Logical. Re-create plots that already exist?}
+
+\item{lang}{Language of the plots, `'de'` or `'en'`.}
+
+\item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
+}
+\value{
+A data frame with the columns `p1` (heatmap) and `p2` (activity
+  plot) holding the file paths.
+}
 \description{
-Export plots
-#' @inheritParams birdNET_process
+Saves a heatmap and an activity plot of one taxon as jpg to
+`<path>/<Taxon>/`.
 }
 \keyword{internal}

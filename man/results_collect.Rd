@@ -7,18 +7,23 @@
 results_collect(
   path,
   recursive = TRUE,
-  pattern = "BirdNET.xlsx",
-  model = c("BirdNET v2.4", "Perch v2", "combined")
+  pattern = NULL,
+  model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2", "combined")
 )
 }
 \arguments{
-\item{path}{path to archived BirdNET.xlsx files}
+\item{path}{Directory containing the archived `BirdNET.xlsx` /
+`Perch.xlsx` files.}
 
-\item{recursive}{recursive directory search, defaults to TRUE}
+\item{recursive}{Logical. Search `path` recursively? Defaults to `TRUE`.}
 
-\item{pattern}{file pattern, defaults to 'BirdNET.results.txt'}
+\item{pattern}{Regular expression of the file names to collect. Defaults to
+the workbook name of `model` (e.g. `"BirdNET\\.xlsx$"`).}
 
 \item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
+}
+\value{
+A list of data frames, one per workbook found.
 }
 \description{
 Collect results

@@ -9,21 +9,32 @@ results_condense(
   archive,
   .plot = TRUE,
   .overwrite = FALSE,
-  model = c("BirdNET v2.4", "Perch v2", "combined")
+  model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2", "combined")
 )
 }
 \arguments{
-\item{data_df}{data frame}
+\item{data_df}{Data frame as returned by `.read_results()` (columns `Taxon`,
+`T1`, `Verification`, `Score` plus the metadata columns).}
 
-\item{archive}{archive}
+\item{archive}{Directory in which the plots are stored (one sub-folder per
+taxon). Only used if `.plot = TRUE`.}
 
-\item{.plot}{boolean}
+\item{.plot}{Logical. Export a heatmap and an activity plot per taxon?}
 
-\item{.overwrite}{boolean}
+\item{.overwrite}{Logical. Re-create plots that already exist?}
 
 \item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 }
+\value{
+A data frame with one row per taxon. If a metadata column is missing
+  it is filled with `NA`; if it holds several distinct values only the first
+  one is kept. Note: the column `Device ID` is returned as `Device.ID`
+  (kept for compatibility with existing databases).
+}
 \description{
-Condense results by taxon for an entire PAM session
+Summarises the records of one session (one `BirdNET.xlsx` / `Perch.xlsx`)
+into one row per taxon: number of events, first/last detection, share of
+verified true positives, confidence statistics, recording metadata and
+(optionally) paths to exported plots.
 }
 \keyword{internal}

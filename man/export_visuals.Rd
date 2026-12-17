@@ -2,25 +2,36 @@
 % Please edit documentation in R/visuals.R
 \name{export_visuals}
 \alias{export_visuals}
-\title{Export visuals}
+\title{Export heatmaps and activity plots of all taxa}
 \usage{
 export_visuals(
   path,
   model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2", "combined"),
-  only_verified = F,
+  only_verified = FALSE,
   lang = c("en", "de")
 )
 }
 \arguments{
-\item{path}{path}
+\item{path}{Directory containing `BirdNET.xlsx` / `Perch.xlsx`, or the xlsx
+file itself (required for `model = "combined"`).}
 
-\item{model}{Model used to classify; one of \code{"BirdNET_V2.4"} or
-\code{"Perch v2"}}
+\item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 
-\item{only_verified}{logical allows to select only verified taxa}
+\item{only_verified}{Logical. Only export taxa with at least one verified
+(true or false) record?#'}
 
-\item{lang}{language ('de' or 'en')}
+\item{lang}{Language of the labels, `"en"` or `"de"`.}
+}
+\value{
+Invisibly, a list with the paths of the `heatmaps` and `graphs`
+  written.
 }
 \description{
-Export visuals
+Saves a heatmap and an activity plot (jpg) for every taxon of a workbook to
+the folder `visuals` next to the workbook.
+}
+\examples{
+\dontrun{
+export_visuals("Path_to_Files", model = "BirdNET v2.4", only_verified = TRUE)
+}
 }

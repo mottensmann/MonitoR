@@ -2,41 +2,49 @@
 % Please edit documentation in R/visuals.R
 \name{birdNET_graph}
 \alias{birdNET_graph}
-\title{Daily and hourly activity visuals}
+\title{Daily and hourly activity plot of a taxon}
 \usage{
 birdNET_graph(
   db,
   taxon,
   model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2", "combined"),
   lang = c("en", "de"),
-  .location,
-  .lat,
-  .lon
+  .location = NULL,
+  .lat = NULL,
+  .lon = NULL
 )
 }
 \arguments{
-\item{db}{data frame or path to xlsx file}
+\item{db}{Either a data frame with the records (columns `Taxon`, `T1`,
+`Verification`), or the path to a results workbook: a directory
+containing `BirdNET.xlsx` / `Perch.xlsx` (depending on `model`), or the
+path of an xlsx file itself (required for `model = "combined"`). If a
+path is given, location and coordinates are taken from the sheet `Meta`.}
 
-\item{taxon}{Taxon name (matched against the \code{Taxon} column)}
+\item{taxon}{Taxon name (matched against the column `Taxon`).
+or `"combined"`. Used to locate the workbook and in the plot caption.}
 
-\item{model}{Model used to classify; one of \code{"BirdNET_V2.4"} or
-\code{"Perch v2"}}
+\item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 
-\item{lang}{language ('de' or 'en')}
+\item{lang}{Language of the labels, `"en"` or `"de"`.}
 
-\item{.location}{location (optional)}
+\item{.location}{Location name (optional, used in the caption).}
 
-\item{.lat}{latitude (optiona)}
-
-\item{.lon}{longitude (optiona)}
+\item{.lat, .lon}{Latitude and longitude (optional, used in the caption).}
 }
 \value{
-A \code{patchwork} object with two side-by-side ggplot panels
+A `patchwork` object with two ggplot panels.
 }
 \description{
-Two sub-panels:
-events per day and events per hour.
+Two side-by-side bar charts: events per day and events per hour, coloured by
+verification status. The date axis spans the whole session, not just the
+days on which the taxon was detected.
 }
-\details{
-#' @inheritParams birdNET_heatmap
+\examples{
+\dontrun{
+birdNET_graph("Path_to_Files", taxon = "Rotkehlchen", model = "BirdNET v2.4")
+}
+}
+\seealso{
+[birdNET_heatmap()], [export_visuals()]
 }

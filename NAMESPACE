@@ -13,6 +13,7 @@ export(pam_app)
 export(read_audacity)
 export(read_birdnet_slist)
 export(rename_photo2datetime)
+export(results_backup)
 export(results_collect)
 export(results_condense)
 export(results_db)
@@ -21,40 +22,67 @@ export(split_waves)
 export(strip_device_id)
 export(wav2video)
 export(write_birdnet_slist)
-import(dplyr)
 import(ggplot2)
-import(seewave)
-import(tuneR)
 importFrom(NocMigR2,reformat_xlsx)
-importFrom(birdnetR,birdnet_load)
-importFrom(birdnetR,birdnet_load_perch)
-importFrom(dplyr,filter)
+importFrom(birdnetR,
+  birdnet_load,
+  birdnet_load_perch
+)
+importFrom(dplyr,
+  filter,
+  mutate
+)
 importFrom(egg,theme_presentation)
 importFrom(ggplot2,ggsave)
-importFrom(grDevices,colorRampPalette)
-importFrom(grDevices,dev.off)
-importFrom(grDevices,png)
-importFrom(graphics,abline)
-importFrom(graphics,axis)
-importFrom(graphics,box)
-importFrom(graphics,mtext)
-importFrom(graphics,par)
-importFrom(lubridate,as_date)
-importFrom(lubridate,hour)
-importFrom(patchwork,plot_annotation)
-importFrom(patchwork,plot_layout)
+importFrom(grDevices,
+  colorRampPalette,
+  dev.off,
+  png
+)
+importFrom(graphics,
+  abline,
+  axis,
+  box,
+  image,
+  mtext,
+  par,
+  plot
+)
+importFrom(lubridate,
+  as_date,
+  hour
+)
+importFrom(patchwork,
+  plot_annotation,
+  plot_layout
+)
 importFrom(pbapply,pblapply)
-importFrom(readr,read_delim)
-importFrom(readr,write_delim)
+importFrom(readr,
+  read_delim,
+  write_delim
+)
 importFrom(readxl,read_xlsx)
 importFrom(reticulate,py_run_string)
-importFrom(rstudioapi,isAvailable)
-importFrom(rstudioapi,viewer)
-importFrom(sf,read_sf)
-importFrom(sf,st_as_sf)
-importFrom(sf,st_layers)
-importFrom(stats,na.omit)
-importFrom(stats,sd)
+importFrom(rstudioapi,
+  isAvailable,
+  viewer
+)
+importFrom(seewave,spectro)
+importFrom(sf,
+  read_sf,
+  st_as_sf,
+  st_drop_geometry,
+  st_layers,
+  st_write
+)
+importFrom(stats,
+  na.omit,
+  sd
+)
 importFrom(stringr,str_replace)
 importFrom(tidyr,complete)
 importFrom(tools,file_ext)
+importFrom(tuneR,
+  mono,
+  readWave
+)

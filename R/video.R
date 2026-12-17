@@ -1,30 +1,46 @@
-#' Generate video showing spectrogram
+#' Generate a video with a scrolling spectrogram
 #'
-#' @param wav wav file
-#' @param out output mp4 file
-#' @param start start within recording in seconds. defaults to 0
-#' @param dur stop within recording in seconds. defaults to NULL
-#' @param fps frames per second. defaults to 25
-#' @param window_s visible window length in seconds. defaults to 10
-#' @param fmax max. Frequency in kHz. defaults to 10
-#' @param wl FFT-window. defaults to 1024
-#' @param ovlp overlap
-#' @param dyn_range dynamic range in dB
-#' @param width width
-#' @param height height
-#' @param pal color palette
-#' @param ffmpeg ffmpeg
-#' @param cores number of cores
-#' @param keep_frames logical
+#' @description
+#' Renders a spectrogram of a wave file as a sequence of PNG frames (a window of
+#' `window_s` seconds centred on a moving cursor) and combines frames and audio
+#' into an mp4 file with [ffmpeg](https://ffmpeg.org).
 #'
-#' @import tuneR
-#' @import seewave
-#' @importFrom graphics abline axis box mtext par
+#' @details
+#' The spectrogram of the whole (selected) recording is computed in one go, so
+#' memory use grows with recording length. For long recordings select a section
+#' with `start` and `dur`. Rendering thousands of frames is slow; lower `fps`
+#' or use `cores > 1` (not available on Windows).
+#'
+#' @param wav Path to a wave file (.wav).
+#' @param out Path of the output mp4 file. Defaults to `wav` with the extension
+#'   replaced by `.mp4`. Must differ from `wav`.
+#' @param start Start within the recording in seconds. Defaults to `0`.
+#' @param dur Duration to render in seconds. `NULL` (default) renders until the
+#'   end of the recording.
+#' @param fps Frames per second. Defaults to `25`.
+#' @param window_s Visible time window in seconds. Defaults to `10`.
+#' @param fmax Maximum frequency in kHz. Defaults to `10`.
+#' @param wl FFT window length (samples). Defaults to `2048`.
+#' @param ovlp FFT window overlap in percent. Defaults to `75`.
+#' @param dyn_range Dynamic range of the colour scale in dB. Defaults to `40`.
+#' @param width,height Frame size in pixels. Both must be even (required by
+#'   the `yuv420p` pixel format).
+#' @param pal Colour palette (vector of 256 colours).
+#' @param ffmpeg Name or full path of the ffmpeg executable.
+#' @param keep_frames Logical. Keep the temporary PNG frames?
+#' @param cores Number of cores used to render frames. Forced to `1` on
+#'   Windows.
+#' @return Invisibly, the path of the mp4 file.
+#' @importFrom tuneR readWave mono
+#' @importFrom seewave spectro
+#' @importFrom graphics abline axis box image mtext par plot
 #' @importFrom grDevices dev.off png colorRampPalette
-#'
-#'
 #' @export
 #'
+#' @examples
+#' \dontrun{
+#' wav2video(system.file("extdata", "20211220_064253.wav", package = "MonitoR"))
+#' }
 wav2video <- function(
     wav,
     out        = sub("\\.wav$", ".mp4", wav, ignore.case = TRUE),

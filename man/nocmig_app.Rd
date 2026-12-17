@@ -7,24 +7,26 @@
 nocmig_app(display = c("window", "viewer", "external"), port = NULL, ...)
 }
 \arguments{
-\item{display}{Where to display the app. One of \code{"window"} (default),
-\code{"viewer"} (RStudio Viewer pane), or \code{"external"} (system
-browser).}
+\item{display}{Where to display the app. One of `"window"` (default),
+`"viewer"` (RStudio Viewer pane), or `"external"` (system browser).
+`"viewer"` falls back to `"window"` outside of RStudio.}
 
 \item{port}{Port to run the app on. Defaults to a random available port.}
 
-\item{...}{Additional arguments passed to \code{\link[shiny]{runApp}}.}
+\item{...}{Additional arguments passed to [shiny::runApp()].}
 }
 \value{
 Called for its side effect. Blocks the R session while the app runs.
 }
 \description{
-Launches the NocMig Analysis Shiny-App bundled with the MonitoR package.
+Launches the NocMig Analysis Shiny app bundled with the MonitoR package.
 }
 \examples{
 \dontrun{
-nocmig_app()                      # default: new window
-nocmig_app(display = "viewer")    # RStudio Viewer pane
-nocmig_app(display = "external")  # system browser
+nocmig_app()
+nocmig_app(display = "viewer")
 }
+}
+\seealso{
+[pam_app()]
 }

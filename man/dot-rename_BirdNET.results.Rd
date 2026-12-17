@@ -2,8 +2,7 @@
 % Please edit documentation in R/utils.R
 \name{.rename_BirdNET.results}
 \alias{.rename_BirdNET.results}
-\title{Auxiliary function:
-Rename files created running BirdNET-Analyzer (GUI) with the correct prefix based on the selected model}
+\title{Rename results files written by the BirdNET-Analyzer GUI}
 \usage{
 .rename_BirdNET.results(
   path,
@@ -14,18 +13,24 @@ Rename files created running BirdNET-Analyzer (GUI) with the correct prefix base
 )
 }
 \arguments{
-\item{path}{path}
+\item{path}{Directory to search (recursively).}
 
-\item{out}{optional output folder}
+\item{out}{Optional output folder. If given, files are copied (keeping the
+sub-folder structure) instead of renamed.}
 
-\item{pattern}{pattern}
+\item{pattern}{Regular expression of the file names to rename.}
 
-\item{replacement}{replacement}
+\item{replacement}{Replacement for `pattern`.}
 
-\item{exclude}{folder to exclude}
+\item{exclude}{Regular expression of paths to exclude. Defaults to `'temp'`,
+which matches anywhere in the relative path.}
+}
+\value{
+Invisibly, a logical vector indicating success per file.
 }
 \description{
-BirdNET-Analyzer (GUI) outputs results as BirdNET.results.txt irrespective of the choosen classifier.
-For compatability with MonitoR functions files are renamed accordingly.
+BirdNET-Analyzer (GUI) outputs results as `BirdNET.results.txt` irrespective
+of the chosen classifier. For compatibility with MonitoR functions the files
+are renamed (or copied) accordingly.
 }
 \keyword{internal}

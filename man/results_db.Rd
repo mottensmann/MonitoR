@@ -10,31 +10,57 @@ results_db(
   path,
   archive,
   recursive = TRUE,
-  pattern = "BirdNET.xlsx",
+  pattern = NULL,
   .plot = TRUE,
   .overwrite = FALSE,
-  model = c("BirdNET v2.4", "Perch v2", "combined")
+  by = NULL,
+  model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2", "combined")
 )
 }
 \arguments{
-\item{db}{database file (.gpkg)}
+\item{db}{Path to the database file (.gpkg).}
 
-\item{layer}{layer in .gpkg database}
+\item{layer}{Name of the layer in `db`. Defaults to `'Condensed'`.}
 
-\item{path}{path to archived `BirdNET.xlsx` or `Perch.xlsx` files (arg pattern)}
+\item{path}{Directory containing the archived `BirdNET.xlsx` /
+`Perch.xlsx` files.}
 
-\item{archive}{archive}
+\item{archive}{Directory in which the plots are stored.}
 
-\item{recursive}{recursive directory search, defaults to TRUE}
+\item{recursive}{Logical. Search `path` recursively? Defaults to `TRUE`.}
 
-\item{pattern}{file pattern, defaults to 'BirdNET.results.txt'}
+\item{pattern}{Regular expression of the workbook file names. Defaults to
+the workbook of `model`.}
 
-\item{.plot}{boolean}
+\item{.plot}{Logical. Export plots for each taxon?}
 
-\item{.overwrite}{boolean}
+\item{.overwrite}{Logical. Re-create plots that already exist?}
+
+\item{by}{Optional character vector of columns that identify a record
+(e.g. `c("Taxon", "From", "To", "Location")`). Defaults to all columns
+shared by the new data and the layer. A small key is more robust against
+rounding / time-zone differences after the round trip through the
+GeoPackage.}
 
 \item{model}{One of \code{c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')}}
 }
+\value{
+A data frame with the records that were not yet in the database
+  (i.e. those imported). Rows without coordinates are written with an empty
+  geometry.
+}
 \description{
-Compile database of condensed results
+Collects all workbooks below `path`:
+Condenses them per taxon and appends the new records to a layer of a GeoPackage database.
+The GeoPackage database and the layer are created if they do not exist yet.
+Records already stored in the layer are not imported again.
+}
+\examples{
+\dontrun{
+out <- results_db(
+db = "db.gpkg",
+path = "path_to_files",
+archive = "Path_to_archive",
+model = "BirdNET v2.4")
+}
 }

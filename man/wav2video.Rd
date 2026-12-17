@@ -2,7 +2,7 @@
 % Please edit documentation in R/video.R
 \name{wav2video}
 \alias{wav2video}
-\title{Generate video showing spectrogram}
+\title{Generate a video with a scrolling spectrogram}
 \usage{
 wav2video(
   wav,
@@ -25,38 +25,56 @@ wav2video(
 )
 }
 \arguments{
-\item{wav}{wav file}
+\item{wav}{Path to a wave file (.wav).}
 
-\item{out}{output mp4 file}
+\item{out}{Path of the output mp4 file. Defaults to `wav` with the extension
+replaced by `.mp4`. Must differ from `wav`.}
 
-\item{start}{start within recording in seconds. defaults to 0}
+\item{start}{Start within the recording in seconds. Defaults to `0`.}
 
-\item{dur}{stop within recording in seconds. defaults to NULL}
+\item{dur}{Duration to render in seconds. `NULL` (default) renders until the
+end of the recording.}
 
-\item{fps}{frames per second. defaults to 25}
+\item{fps}{Frames per second. Defaults to `25`.}
 
-\item{window_s}{visible window length in seconds. defaults to 10}
+\item{window_s}{Visible time window in seconds. Defaults to `10`.}
 
-\item{fmax}{max. Frequency in kHz. defaults to 10}
+\item{fmax}{Maximum frequency in kHz. Defaults to `10`.}
 
-\item{wl}{FFT-window. defaults to 1024}
+\item{wl}{FFT window length (samples). Defaults to `2048`.}
 
-\item{ovlp}{overlap}
+\item{ovlp}{FFT window overlap in percent. Defaults to `75`.}
 
-\item{dyn_range}{dynamic range in dB}
+\item{dyn_range}{Dynamic range of the colour scale in dB. Defaults to `40`.}
 
-\item{width}{width}
+\item{width, height}{Frame size in pixels. Both must be even (required by
+the `yuv420p` pixel format).}
 
-\item{height}{height}
+\item{pal}{Colour palette (vector of 256 colours).}
 
-\item{pal}{color palette}
+\item{ffmpeg}{Name or full path of the ffmpeg executable.}
 
-\item{ffmpeg}{ffmpeg}
+\item{keep_frames}{Logical. Keep the temporary PNG frames?}
 
-\item{keep_frames}{logical}
-
-\item{cores}{number of cores}
+\item{cores}{Number of cores used to render frames. Forced to `1` on
+Windows.}
+}
+\value{
+Invisibly, the path of the mp4 file.
 }
 \description{
-Generate video showing spectrogram
+Renders a spectrogram of a wave file as a sequence of PNG frames (a window of
+`window_s` seconds centred on a moving cursor) and combines frames and audio
+into an mp4 file with [ffmpeg](https://ffmpeg.org).
+}
+\details{
+The spectrogram of the whole (selected) recording is computed in one go, so
+memory use grows with recording length. For long recordings select a section
+with `start` and `dur`. Rendering thousands of frames is slow; lower `fps`
+or use `cores > 1` (not available on Windows).
+}
+\examples{
+\dontrun{
+wav2video(system.file("extdata", "20211220_064253.wav", package = "MonitoR"))
+}
 }

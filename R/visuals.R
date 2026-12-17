@@ -1,222 +1,279 @@
-#' Daily and hourly activity visuals
+#' Daily and hourly activity plot of a taxon
 #'
-#' Two sub-panels:
-#' events per day and events per hour.
+#' @description
+#' Two side-by-side bar charts: events per day and events per hour, coloured by
+#' verification status. The date axis spans the whole session, not just the
+#' days on which the taxon was detected.
 #'
-#'#' @inheritParams birdNET_heatmap
-#' @param taxon Taxon name (matched against the \code{Taxon} column)
-#' @param model Model used to classify; one of \code{"BirdNET_V2.4"} or
-#'   \code{"Perch v2"}
+#' @inheritParams birdNET_process model
 #'
-#' @return A \code{patchwork} object with two side-by-side ggplot panels
+#' @param db Either a data frame with the records (columns `Taxon`, `T1`,
+#'   `Verification`), or the path to a results workbook: a directory
+#'   containing `BirdNET.xlsx` / `Perch.xlsx` (depending on `model`), or the
+#'   path of an xlsx file itself (required for `model = "combined"`). If a
+#'   path is given, location and coordinates are taken from the sheet `Meta`.
+#' @param taxon Taxon name (matched against the column `Taxon`).
+#'   or `"combined"`. Used to locate the workbook and in the plot caption.
+#' @param lang Language of the labels, `"en"` or `"de"`.
+#' @param .location Location name (optional, used in the caption).
+#' @param .lat,.lon Latitude and longitude (optional, used in the caption).
 #'
-#' @param db data frame or path to xlsx file
-#' @param lang language ('de' or 'en')
-#' @param .location location (optional)
-#' @param .lat latitude (optiona)
-#' @param .lon longitude (optiona)
+#' @return A `patchwork` object with two ggplot panels.
 #' @import ggplot2
-#' @import dplyr
 #' @importFrom lubridate hour as_date
 #' @importFrom readxl read_xlsx
 #' @importFrom tidyr complete
 #' @importFrom egg theme_presentation
 #' @importFrom patchwork plot_layout plot_annotation
+#' @seealso [birdNET_heatmap()], [export_visuals()]
 #' @export
 #'
+#' @examples
+#' \dontrun{
+#' birdNET_graph("Path_to_Files", taxon = "Rotkehlchen", model = "BirdNET v2.4")
+#' }
 birdNET_graph <- function(
     db,
     taxon,
     model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2", "combined"),
     lang = c("en", "de"),
-    .location,
-    .lat,
-    .lon) {
+    .location = NULL,
+    .lat = NULL,
+    .lon = NULL) {
 
   model <- match.arg(model)
-  lang <- match.arg(lang)
+  lang  <- match.arg(lang)
+  lab   <- .visual_labels(lang)
 
-  if (is.data.frame(db)) {
-    df <- db
-  } else {
-    # Load existing workbook
-    if (model %in% c('BirdNET v2.4', 'BirdNET v3.0')) {
-      xlsx    <- 'BirdNET.xlsx'
-    } else if (model == 'Perch v2') {
-      xlsx <- 'Perch.xlsx'
-    } else if (model == 'combined') {
-      xlsx <- basename(db)
-      path <- dirname(db)
-    }
-    df   <-  readxl::read_xlsx(file.path(db, xlsx))
-    meta <-  readxl::read_xlsx(file.path(db, xlsx), sheet = "Meta")
-    .location = meta[["Location"]]
-    .lat = meta[["Lat"]]
-    .lon = meta[["Lon"]]
+  ## Silence R CMD CHECK notes for NSE column names
+  dd <- hh <- Verification <- n <- NULL
+
+  loaded <- .read_records(db, model)
+  df <- loaded$records
+  if (!is.null(loaded$meta)) {
+    .location <- loaded$meta[["Location"]]; .lat <- loaded$meta[["Lat"]]; .lon <- loaded$meta[["Lon"]]
   }
 
-  ## get xlimits
+  ## x limits of the whole session
   xmin.date <- lubridate::as_date(min(df$T1)); xmin.datetime <- min(df$T1)
   xmax.date <- lubridate::as_date(max(df$T1)); xmax.datetime <- max(df$T1)
 
-  # Silence R CMD CHECK notes for NSE column names
-  Taxon <- T1 <- hh <- dd <- Verification <- n <- NULL
-
-  ## 1. Prepare data & calculate error rates
-  if (lang == 'en') {
-    df <- df |>
-      dplyr::filter(Taxon == taxon) |>
-      dplyr::mutate(
-        hh = lubridate::hour(T1),
-        dd = lubridate::as_date(T1),
-        Verification = dplyr::case_when(
-          Verification == TRUE  | tolower(as.character(Verification)) == "t" ~ "Verified",
-          Verification == FALSE | tolower(as.character(Verification)) == "f" ~ "Rejected",
-          Verification == '?' ~ "?",
-          .default = "Not verified"))
-
-    verified_df <- dplyr::filter(df, Verification %in% c("Verified", "Rejected"))
-    n_sample    <- nrow(verified_df)
-    n_rejected  <- sum(verified_df$Verification == "Rejected")
-
-    fill_scale <- scale_fill_manual(
-      values = c(
-        Verified      = "#4daf4a",
-        Rejected      = "#e41a1c",
-        `?`           = 'darkgray',
-        "Not verified" = "#377eb8"
-      ),
-      guide = guide_legend(title = "Verification"))
-
-  } else if (lang == 'de') {
-    df <- df |>
-      dplyr::filter(Taxon == taxon) |>
-      dplyr::mutate(
-        hh = lubridate::hour(T1),
-        dd = lubridate::as_date(T1),
-        Verification = dplyr::case_when(
-          Verification == TRUE  | tolower(as.character(Verification)) == "t" ~ "Verifiziert",
-          Verification == FALSE | tolower(as.character(Verification)) == "f" ~ "Falsifiziert",
-          Verification == '?' ~ "?",
-          .default = "nicht Verifiziert"))
-
-    verified_df <- dplyr::filter(df, Verification %in% c("Verifiziert", "Falsifiziert"))
-    n_sample    <- nrow(verified_df)
-    n_rejected  <- sum(verified_df$Verification == "Falsifiziert")
-
-    fill_scale <- scale_fill_manual(
-      values = c(
-        Verifiziert      = "#4daf4a",
-        Falsifiziert      = "#e41a1c",
-        `?`           = 'darkgray',
-        "nicht Verifiziert" = "#377eb8"
-      ),
-      guide = guide_legend(title = "Verifizierung "))
-  }
-
-  if (n_sample > 0) {
-    reliability_rate <- round(100 - (100 * n_rejected / n_sample), 1)
-    if (lang == 'en') {
-      subtitle_text <- paste0(
-        "Reliability: ", reliability_rate, "%",
-        "  (n = ", n_sample, " verified detections)")
-    } else if (lang == 'de') {
-      subtitle_text <- paste0(
-        "Trefferquote: ", reliability_rate, "%",
-        "  (n = ", n_sample, " verifizierte Detektionen)")
-    }
-
-  } else {
-    if (lang == 'en')  subtitle_text <- "no verified detections"
-    if (lang == 'de')  subtitle_text <- "keine verifizierten Detektionen"
-  }
-
+  prep <- .prepare_taxon(df, taxon, lab)
+  df   <- prep$df
 
   ## Plot A: events per day
   plot_day <- df |>
     dplyr::count(dd, Verification) |>
-    tidyr::complete(dd  = seq(xmin.date, xmax.date, by = "day"), Verification, fill = list(n = 0)) |>
+    tidyr::complete(dd = seq(xmin.date, xmax.date, by = "day"), Verification, fill = list(n = 0)) |>
     ggplot(aes(x = dd, y = n, fill = Verification)) +
-    geom_bar(stat = "identity", col = "black", linewidth = 0.3, na.rm = T) +
+    geom_col(col = "black", linewidth = 0.3) +
     scale_x_date(date_labels = "%d.%m",
-                 expand = c(0,0),
+                 expand = c(0, 0),
                  limits = c(xmin.date - 0.5, xmax.date + 0.5)) +
     scale_y_continuous(expand = expansion(mult = c(0, 0.18))) +
-    fill_scale +
-    labs(x = ifelse(lang == 'en', "Date", "Datum"),
-         y = ifelse(lang == 'en', "Events", "Detektionen")) +
+    .fill_scale(lab) +
+    labs(x = lab$date, y = lab$events) +
     egg::theme_presentation(base_size = 20) +
     theme(panel.grid      = element_blank(),
           plot.background = element_rect(fill = "white", colour = NA),
-          axis.text.x  = element_text(angle = 90, hjust = 1, vjust = 0.5))
+          axis.text.x     = element_text(angle = 90, hjust = 1, vjust = 0.5))
 
-  ## 5. Plot B: events per hour
+  ## Plot B: events per hour
   plot_hour <- df |>
     dplyr::count(hh, Verification) |>
     tidyr::complete(hh = 0:23, Verification, fill = list(n = 0)) |>
     ggplot(aes(x = hh, y = n, fill = Verification)) +
-    geom_bar(stat = "identity", col = "black", linewidth = 0.3) +
+    geom_col(col = "black", linewidth = 0.3) +
     scale_x_continuous(breaks = seq(0, 23, by = 3), expand = c(0, 0)) +
     scale_y_continuous(expand = expansion(mult = c(0, 0.18))) +
-    fill_scale +
-    labs(
-      x = ifelse(lang == 'en', "Hour", "Stunde"),
-      y = ""
-    ) +
+    .fill_scale(lab) +
+    labs(x = lab$hour, y = "") +
     egg::theme_presentation(base_size = 20) +
     theme(panel.grid      = element_blank(),
           plot.background = element_rect(fill = "white", colour = NA))
 
-
-  ## 6. Combine with patchwork
-  combined <- (plot_day + plot_hour) +
+  ## Combine with patchwork
+  (plot_day + plot_hour) +
     patchwork::plot_layout(guides = "collect") +
     patchwork::plot_annotation(
       title    = taxon,
-      subtitle = subtitle_text,
-      caption  = paste0(
-        paste0(.location, " | ", round(.lat,2), ", ", round(.lon,2)), "\n",
-        nrow(df), " event(s)  (", model, ")\n",
-        xmin.datetime, " - ", xmax.datetime),
+      subtitle = prep$subtitle,
+      caption  = .visual_caption(df, model, .location, .lat, .lon, xmin.datetime, xmax.datetime),
       theme = theme(plot.title    = element_text(size = 18, face = "bold"),
                     plot.subtitle = element_text(size = 14, face = "italic"),
                     plot.caption  = element_text(size = 12)))
-  return(combined)
 }
 
-#' Heatmap of BirdNET detections
+#' Heatmap of the detections of a taxon
+#'
+#' @description
+#' Number of events per day (x) and hour (y). The date axis spans the whole
+#' session.
 #'
 #' @inheritParams birdNET_graph
+#'
+#' @return A `ggplot` object.
+#' @seealso [birdNET_graph()], [export_visuals()]
 #' @export
 #'
+#' @examples
+#' \dontrun{
+#' birdNET_heatmap("Path_to_Files", taxon = "Rotkehlchen", lang = "de")
+#' }
 birdNET_heatmap <- function(
     db,
     taxon,
     model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2", "combined"),
     lang = c("en", "de"),
-    .location,
-    .lat,
-    .lon
-) {
+    .location = NULL,
+    .lat = NULL,
+    .lon = NULL) {
 
-  Taxon <- T1 <- Verification <- dd <- hh <- NULL
+  dd <- hh <- n <- NULL
+
+  model <- match.arg(model)
+  lang  <- match.arg(lang)
+  lab   <- .visual_labels(lang)
+
+  loaded <- .read_records(db, model)
+  df <- loaded$records
+  if (!is.null(loaded$meta)) {
+    .location <- loaded$meta[["Location"]]; .lat <- loaded$meta[["Lat"]]; .lon <- loaded$meta[["Lon"]]
+  }
+
+  ## x limits of the whole session
+  xmin.date <- lubridate::as_date(min(df$T1)); xmin.datetime <- min(df$T1)
+  xmax.date <- lubridate::as_date(max(df$T1)); xmax.datetime <- max(df$T1)
+
+  prep <- .prepare_taxon(df, taxon, lab)
+  df   <- prep$df
+
+  heat_df <- df |>
+    dplyr::count(dd, hh) |>
+    tidyr::complete(
+      dd   = seq(xmin.date, xmax.date, by = "day"),
+      hh   = 0:23,
+      fill = list(n = 0)) |>
+    dplyr::mutate(n = dplyr::na_if(n, 0))
+
+  ggplot(heat_df, aes(x = dd, y = hh, fill = n)) +
+    geom_tile(color = "black", linewidth = 0.02) +
+    geom_text(aes(label = ifelse(n > 0, n, "")), size = 3, na.rm = TRUE, colour = "black") +
+    scale_x_date(date_labels = "%d.%m",
+                 date_breaks = "1 day",
+                 expand = c(0, 0),
+                 limits = c(xmin.date - 0.5, xmax.date + 0.5)) +
+    scale_y_reverse(breaks = 0:23, expand = c(0, 0)) +
+    scale_fill_gradient(low = "#f7fcb9", high = "#41ab5d", na.value = "white",
+                        guide = "none", name = NULL) +
+    labs(x        = lab$date,
+         y        = lab$hour,
+         title    = taxon,
+         subtitle = prep$subtitle,
+         caption  = .visual_caption(df, model, .location, .lat, .lon, xmin.datetime, xmax.datetime)) +
+    egg::theme_presentation(base_size = 14) +
+    theme(panel.grid  = element_blank(),
+          axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5))
+}
+
+
+#' Export heatmaps and activity plots of all taxa
+
+#' @description
+#' Saves a heatmap and an activity plot (jpg) for every taxon of a workbook to
+#' the folder `visuals` next to the workbook.
+#'
+#' @inheritParams birdNET_graph
+#' @param path Directory containing `BirdNET.xlsx` / `Perch.xlsx`, or the xlsx
+#'   file itself (required for `model = "combined"`).
+#' @param only_verified Logical. Only export taxa with at least one verified
+#'   (true or false) record?#'
+#'
+#' @return Invisibly, a list with the paths of the `heatmaps` and `graphs`
+#'   written.
+#'
+#' @importFrom ggplot2 ggsave
+#' @importFrom pbapply pblapply
+#' @export
+#' @examples
+#' \dontrun{
+#' export_visuals("Path_to_Files", model = "BirdNET v2.4", only_verified = TRUE)
+#' }
+export_visuals <- function(
+    path,
+    model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2", "combined"),
+    only_verified = FALSE,
+    lang = c("en", "de")) {
 
   model <- match.arg(model)
   lang <- match.arg(lang)
 
-  if (is.data.frame(db)) {
-    df <- db
-  } else {
-    df <-    readxl::read_xlsx(db)
-    meta <-  readxl::read_xlsx(db, sheet = "Meta")
-    .location <- meta[["Location"]]
-    .lat <- meta[["Lat"]]
-    .lon <- meta[["Lon"]]
+  ## load results ----
+  loaded <- .read_records(path, model)
+  db <- loaded$records
+  .location <- loaded$meta[["Location"]]
+  .lat      <- loaded$meta[["Lat"]]
+  .lon      <- loaded$meta[["Lon"]]
+
+  ## the output folder is created next to the workbook (also for model = "combined")
+  plot_dir <- file.path(if (dir.exists(path)) path else dirname(path), "visuals")
+  dir.create(plot_dir, showWarnings = FALSE, recursive = TRUE)
+
+  taxa <- if (isTRUE(only_verified)) db[["Taxon"]][!is.na(db[["Verification"]])] else db[["Taxon"]]
+  taxa <- sort(unique(taxa))
+
+  save_plot <- function(x, plot_fun, type) {
+    p <- plot_fun(db = db, taxon = x, model = model, lang = lang,
+                  .location = .location, .lat = .lat, .lon = .lon)
+    ggplot2::ggsave(plot = p, device = 'jpg', width = 1200, height = 800, units = 'px', dpi = 150,
+                    filename = file.path(plot_dir, .safe_name(paste0(x, '_', type, '_', model, '.jpg'))))
   }
 
-  ## get xlimits
-  xmin.date <- lubridate::as_date(min(df$T1)); xmin.datetime <- min(df$T1)
-  xmax.date <- lubridate::as_date(max(df$T1)); xmax.datetime <- max(df$T1)
+  heatmaps <- pbapply::pblapply(taxa, save_plot, plot_fun = birdNET_heatmap, type = "heatmap")
+  graphs   <- pbapply::pblapply(taxa, save_plot, plot_fun = birdNET_graph,   type = "graph")
+  invisible(list(heatmaps = unlist(heatmaps), graphs = unlist(graphs)))
+}
+
+
+## Internal helpers --------------------------------------------------------------
+
+#' Read records (and metadata) of a workbook, or pass through a data frame
+#'
+#' @param db Data frame, directory with the model's workbook, or xlsx file.
+#' @param model Model, see [birdNET_graph()].
+#' @return A list with `records` and `meta` (`NULL` if `db` is a data frame).
+#' @noRd
+.read_records <- function(db, model) {
+  if (is.data.frame(db)) return(list(records = db, meta = NULL))
+  file <- if (dir.exists(db)) file.path(db, .birdnet_xlsx(model)) else db
+  if (!file.exists(file)) stop("File not found: ", file)
+  list(records = readxl::read_xlsx(file),
+       meta    = readxl::read_xlsx(file, sheet = "Meta"))
+}
+
+#' Labels of the plots in English or German
+#' @noRd
+.visual_labels <- function(lang) {
+  switch(lang,
+         en = list(verified = "Verified", rejected = "Rejected", unverified = "Not verified",
+                   legend = "Verification", date = "Date", events = "Events", hour = "Hour",
+                   reliability = "Reliability", detections = "verified detections",
+                   none = "no verified detections"),
+         de = list(verified = "Verifiziert", rejected = "Falsifiziert", unverified = "nicht Verifiziert",
+                   legend = "Verifizierung", date = "Datum", events = "Detektionen", hour = "Stunde",
+                   reliability = "Trefferquote", detections = "verifizierte Detektionen",
+                   none = "keine verifizierten Detektionen"))
+}
+
+#' Filter one taxon, add hour/day and recode the verification
+#'
+#' @param df Records.
+#' @param taxon Taxon name.
+#' @param lab Labels from `.visual_labels()`.
+#' @return A list with the prepared data frame `df` and the plot `subtitle`.
+#' @noRd
+.prepare_taxon <- function(df, taxon, lab) {
+  Taxon <- T1 <- Verification <- NULL
 
   df <- df |>
     dplyr::filter(Taxon == taxon) |>
@@ -224,168 +281,39 @@ birdNET_heatmap <- function(
       hh = lubridate::hour(T1),
       dd = lubridate::as_date(T1),
       Verification = dplyr::case_when(
-        Verification == TRUE  | tolower(as.character(Verification)) == "t" ~ "T",
-        Verification == FALSE | tolower(as.character(Verification)) == "f" ~ "F",
-        Verification == '?' ~ "?",
-        .default = "Not verified"
-      )
-    )
+        tolower(as.character(Verification)) %in% c("t", "true")  ~ lab$verified,
+        tolower(as.character(Verification)) %in% c("f", "false") ~ lab$rejected,
+        tolower(as.character(Verification)) %in% "?"             ~ "?",
+        .default = lab$unverified))
+  if (nrow(df) == 0) stop("No records for taxon '", taxon, "'.")
 
-  verified_df <- dplyr::filter(df, Verification %in% c("T", "F"))
-  n_sample    <- nrow(verified_df)
-  n_rejected  <- sum(verified_df$Verification == "F")
-
-  if (n_sample > 0) {
-    reliability_rate <- round(100 - (100 * n_rejected / n_sample), 1)
-    if (lang == 'en') {
-      subtitle_text <- paste0(
-        "Reliability: ", reliability_rate, "%",
-        "  (n = ", n_sample, " verified detections)")
-    } else if (lang == 'de') {
-      subtitle_text <- paste0(
-        "Trefferquote: ", reliability_rate, "%",
-        "  (n = ", n_sample, " verifizierte Detektionen)")
-    }
-
-
-
+  n_sample   <- sum(df$Verification %in% c(lab$verified, lab$rejected))
+  n_rejected <- sum(df$Verification == lab$rejected)
+  subtitle <- if (n_sample > 0) {
+    paste0(lab$reliability, ": ", round(100 - 100 * n_rejected / n_sample, 1), "%",
+           "  (n = ", n_sample, " ", lab$detections, ")")
   } else {
-    if (lang == 'en') subtitle_text <- "no verified detections"
-    if (lang == 'de') subtitle_text <- "keine verifizierten Detektionen"
-
+    lab$none
   }
-
-  heat_df <- df |>
-    dplyr::count(dd, hh) |>
-    tidyr::complete(
-      dd  = seq(xmin.date, xmax.date, by = "day"),
-      hh  = 0:23,
-      fill = list(n = 0)) |>
-    dplyr::mutate(n = dplyr::na_if(n, 0))
-
-  p <-
-    ggplot(heat_df, aes(x = dd, y = hh, fill = n)) +
-    geom_tile(color = "black", linewidth = 0.02) +
-    geom_text(aes(label = ifelse(n > 0, n, "")), size = 3, na.rm = T, colour = "black") +
-    scale_x_date(date_labels = "%d.%m",
-                 date_breaks = "1 day",
-                 expand = c(0,0),
-                 limits = c(xmin.date - 0.5, xmax.date + 0.5)) +
-    scale_y_continuous(breaks = 0:23,
-                       expand = c(0, 0),
-                       trans  = "reverse") +
-    scale_fill_gradient(
-      low  = "#f7fcb9",
-      high = "#41ab5d",
-      na.value = 'white',
-      guide = 'none',
-      name = NULL) +
-    labs(x        = ifelse(lang == 'en', "Date", "Datum"),
-         y        = ifelse(lang == 'en', "Hour", "Stunde"),
-         title    = taxon,
-         subtitle = subtitle_text,
-         caption  = paste0(
-           paste0(.location, " | ", round(.lat,2), ", ", round(.lon,2)), "\n",
-           nrow(df), " event(s)  (", model, ")\n",
-           xmin.datetime, " - ", xmax.datetime)) +
-    egg::theme_presentation(base_size = 14) +
-    theme(panel.grid   = element_blank(),
-          axis.text.x  = element_text(angle = 90, hjust = 1, vjust = 0.5))
-  return(p)
+  list(df = df, subtitle = subtitle)
 }
 
+#' Fill scale for the verification status
+#' @noRd
+.fill_scale <- function(lab) {
+  values <- c("#4daf4a", "#e41a1c", "darkgray", "#377eb8")
+  names(values) <- c(lab$verified, lab$rejected, "?", lab$unverified)
+  scale_fill_manual(values = values, guide = guide_legend(title = lab$legend))
+}
 
-#' Export visuals
-#' @inheritParams birdNET_graph
-#' @param path path
-#' @param only_verified logical allows to select only verified taxa
-#' @importFrom ggplot2 ggsave
-#' @export
-#'
-export_visuals <- function(
-    path,
-    model = c("BirdNET v2.4", "BirdNET v3.0", "Perch v2", "combined"),
-    only_verified = F,
-    lang = c("en", "de")) {
-
-  Verification <- Taxon <- NA
-
-  plot_dir <- file.path(path, "visuals")
-  dir.create(plot_dir, showWarnings = F)
-
-  ## check model ----
-  model <- match.arg(model)
-  lang <- match.arg(lang)
-
-  # Load existing workbook
-  if (model %in% c('BirdNET v2.4', 'BirdNET v3.0')) {
-    xlsx    <- 'BirdNET.xlsx'
-  } else if (model == 'Perch v2') {
-    xlsx <- 'Perch.xlsx'
-  } else if (model == 'combined') {
-    xlsx <- basename(path)
-    path <- dirname(path)
+#' Caption: location, number of events, model and period
+#' @noRd
+.visual_caption <- function(df, model, location, lat, lon, from, to) {
+  loc_line <- if (length(location) && !all(is.na(location))) {
+    paste0(location[1], " | ", round(lat[1], 2), ", ", round(lon[1], 2))
   }
-
-  ## load results ----
-  db <-   readxl::read_xlsx(file.path(path, xlsx))
-  meta <- readxl::read_xlsx(file.path(path, xlsx), sheet = "Meta")
-  .location = meta[["Location"]]
-  .lat = meta[["Lat"]]
-  .lon = meta[["Lon"]]
-
-
-  if (isTRUE(only_verified)) {
-    taxa <-
-      dplyr::filter(db, !is.na(Verification)) |>
-      dplyr::select(Taxon) |>
-      unlist() |>
-      unique() |>
-      sort()
-  } else {
-    taxa <- sort(unique(db[["Taxon"]]))
-  }
-
-  ## create heatmaps ----
-  heatmap_print <- function(x, db, model) {
-    p <- birdNET_heatmap(
-      db = db,
-      taxon =  x,
-      .location = .location,
-      .lat = .lat,
-      .lon = .lon,
-      lang = lang)
-    ggplot2::ggsave(
-      plot     = p,
-      device   = 'jpg',
-      width    = 1200,
-      height   = 800,
-      units    = 'px',
-      dpi      = 150,
-      filename = file.path(plot_dir, trimws(paste0(x, '_heatmap_', model, '.jpg'))))
-  }
-
-  heatmaps <- pbapply::pblapply(taxa, heatmap_print, db = db, model = model)
-
-  ## create acitvity plots ----
-  graphs_print <- function(x, db, model) {
-    p <- birdNET_graph(
-      db = db,
-      taxon =  x,
-      model = model,
-      .location = .location,
-      .lat = .lat,
-      .lon = .lon,
-      lang = lang)
-    ggplot2::ggsave(
-      plot     = p,
-      device   = 'jpg',
-      width    = 1200,
-      height   = 800,
-      units    = 'px',
-      dpi      = 150,
-      filename = file.path(plot_dir, trimws(paste0(x, '_graph_', model, '.jpg'))))
-  }
-
-  graphs <- pbapply::pblapply(taxa, graphs_print, db = db, model = model)
+  paste(c(loc_line,
+          paste0(nrow(df), " event(s)  (", model, ")"),
+          paste(from, "-", to)),
+        collapse = "\n")
 }

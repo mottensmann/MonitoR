@@ -1,91 +1,131 @@
-#' Rename file names to YYYYMMDD_HHMMSS format
-#' @description
-#' Retrieve timestamps from file meta data and rename accordingly. If output_dir is specified files are copied, otherwise renamed.
+#' Rename photo and video files to YYYYMMDD_HHMMSS format
 #'
-#' @param input_dir input folder
-#' @param output_dir output folder
-#' @param recursive boolean
-#' @param pattern file extension
-#' @param prefix string
-#' @param dtime 'mtime' or 'ctime'
-#' @param tz time zone
-#' @export
-#'
-rename_photo2datetime <- function(input_dir,
-                                  output_dir = NULL,
-                                  recursive = T,
-                                  pattern = c("JPG", "JPEG", "PNG", 'MP4'),
-                                  prefix = NULL,
-                                  dtime = c("ctime", "mtime"),
-                                  tz = '') {
-  pattern <- match.arg(pattern)
-  dtime <- match.arg(dtime)
-
-  message('Check for ', pattern, ' files in ', input_dir, ' ...\n')
-  ## list files
-  if (!is.null(pattern)) {
-    files <- list.files(input_dir, full.names = T, recursive = recursive, pattern = pattern)
-  } else {
-    files <- list.files(input_dir, full.names = T, recursive = recursive)
-  }
-
-  if (length(files) >= 1) {
-    ## Retrieve date & time
-    message('retrieve timestamps ... \n')
-    if (pattern %in% c("JPG", "JPEG", "PNG")) {
-      timestamp <- exifr::read_exif(files, tags = 'DateTimeOriginal')[['DateTimeOriginal']] |>
-        as.POSIXct(format = "%Y:%m:%d %H:%M:%S", tz = tz)
-    } else if (pattern == 'MP4') {
-      timestamp <- exifr::read_exif(files, tags = 'CreateDate')[['CreateDate']] |>
-        as.POSIXct(format = "%Y:%m:%d %H:%M:%S", tz = tz) +
-        ## convert to local time
-        2*60*60
-    } else {
-      timestamp <- as.vector(sapply(files, function(x) file.info(x)[[dtime]]))
-      timestamp <- as.POSIXct(timestamp, origin = "1970-01-01", tz = tz)
-    }
-    timestamp <- format(timestamp, "%Y%m%d_%H%M%S")
-
-    ## Create file name from timestamp
-    if (any(duplicated(timestamp))) timestamp <- paste0(timestamp, '_', 1:length(timestamp))
-    if (!is.null(prefix)) timestamp <- paste0(prefix, '_', timestamp)
-    timestamp <- paste0(timestamp, '.', tools::file_ext(files))
-
-    ## rename file
-    message('rename files ... \n')
-    if (is.null(output_dir)) {
-      out <- pbapply::pblapply(1:length(files), function(x) {
-        file.rename(from = file.path(dirname(files[x]), basename(files[x])),
-                    to = file.path(dirname(files[x]), timestamp[x]))
-      })
-      ## copy
-    } else if (!is.null(output_dir)) {
-      if (!dir.exists(output_dir)) dir.create(output_dir, showWarnings = FALSE)
-      out <- pbapply::pblapply(1:length(files), function(x) {
-        file.copy(from = file.path(dirname(files[x]), basename(files[x])),
-                  to = file.path(output_dir, timestamp[x]))
-      })
-    }
-  } else {
-    message('No ', pattern, ' files found')
-  }
-
-
-}
-
-#' Strip device used as prefix id from file names otherwise representing just a time-stamp.
 #' @description
-#' Retrieves timestamps from file names, expecting format YYYMMDD_HHMMSS as the sub-fix.
+#' Retrieves timestamps from the file meta data (EXIF) and renames the files
+#' accordingly. If `output_dir` is specified the files are copied, otherwise
+#' they are renamed in place. Files without a timestamp, or whose new name
+#' would overwrite an existing file, are skipped with a warning.
 #'
 #' @details
-#' Use with caution as the functions simply retrieves the last 14 characters of the file name. If unsure set \code{.simulate = TRUE}. Folders named 'extracted' are skipped!
+#' Timestamps are read from the EXIF tag `DateTimeOriginal` (`JPG`, `JPEG`,
+#' `PNG`) or `CreateDate` (`MP4`, stored in UTC and converted to `tz`). For all
+#' other extensions the file system time selected by `dtime` is used. If several
+#' files share the same timestamp, a running number is appended to those files.
 #'
+#' @param input_dir Input folder.
+#' @param output_dir Output folder. Created if necessary. `NULL` (default)
+#'   renames in place.
+#' @param recursive Logical. Search `input_dir` recursively?
+#' @param pattern Character vector of file extensions (case-insensitive).
+#' @param prefix Optional string prepended to the new file names.
+#' @param dtime `"ctime"` or `"mtime"`. File system time used for extensions
+#'   other than `JPG`, `JPEG`, `PNG` and `MP4`.
+#' @param tz Time zone of the new file names. `""` is the local time zone.
+#'
+#' @return Invisibly, a data frame with the columns `from`, `to` and `success`.
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' rename_photo2datetime("~/Fotos/2024-05", pattern = c("JPG", "MP4"), prefix = "cam1")
+#' }
+rename_photo2datetime <- function(input_dir,
+                                  output_dir = NULL,
+                                  recursive = TRUE,
+                                  pattern = c("JPG", "JPEG", "PNG", "MP4"),
+                                  prefix = NULL,
+                                  dtime = c("ctime", "mtime"),
+                                  tz = "") {
+  dtime <- match.arg(dtime)
+
+  regex <- paste0("\\.(", paste(pattern, collapse = "|"), ")$")
+  message("Check for ", paste(pattern, collapse = "/"), " files in ", input_dir, " ...")
+  files <- list.files(input_dir, pattern = regex, full.names = TRUE,
+                      recursive = recursive, ignore.case = TRUE)
+  if (length(files) == 0) {
+    message("No files found")
+    return(invisible(NULL))
+  }
+
+  ## Retrieve date & time ----
+  message("retrieve timestamps ...")
+  ext <- toupper(tools::file_ext(files))
+  timestamp <- .POSIXct(rep(NA_real_, length(files)))
+
+  read_exif_time <- function(idx, tag, tz_in) {
+    raw <- exifr::read_exif(files[idx], tags = tag)[[tag]]
+    if (is.null(raw)) raw <- rep(NA_character_, length(idx))
+    as.POSIXct(raw, format = "%Y:%m:%d %H:%M:%S", tz = tz_in)
+  }
+  is_photo <- ext %in% c("JPG", "JPEG", "PNG")
+  is_video <- ext == "MP4"
+  is_other <- !(is_photo | is_video)
+  if (any(is_photo)) timestamp[is_photo] <- read_exif_time(which(is_photo), "DateTimeOriginal", tz)
+  ## CreateDate of videos is UTC; converted to `tz` below (was: hard-coded +2 h)
+  if (any(is_video)) timestamp[is_video] <- read_exif_time(which(is_video), "CreateDate", "UTC")
+  if (any(is_other)) {
+    timestamp[is_other] <- as.POSIXct(file.info(files[is_other])[[dtime]], origin = "1970-01-01")
+  }
+
+  ## skip files without timestamp
+  missing_ts <- is.na(timestamp)
+  if (any(missing_ts)) {
+    warning(sum(missing_ts), " file(s) without timestamp are skipped.")
+    files     <- files[!missing_ts]
+    timestamp <- timestamp[!missing_ts]
+    if (length(files) == 0) return(invisible(NULL))
+  }
+  stamp <- format(timestamp, "%Y%m%d_%H%M%S", tz = tz)
+
+  ## Create file names from timestamp ----
+  is_dup <- stamp %in% stamp[duplicated(stamp)]
+  if (any(is_dup)) stamp[is_dup] <- paste0(stamp[is_dup], "_", stats::ave(seq_along(stamp), stamp, FUN = seq_along)[is_dup])
+  if (!is.null(prefix)) stamp <- paste0(prefix, "_", stamp)
+  new_name <- paste0(stamp, ".", tools::file_ext(files))
+  to <- file.path(if (is.null(output_dir)) dirname(files) else output_dir, new_name)
+
+  ## never overwrite existing files
+  clash <- file.exists(to) & normalizePath(to, mustWork = FALSE) != normalizePath(files)
+  if (any(clash)) warning(sum(clash), " file(s) skipped: target file already exists.")
+  todo <- !clash
+
+  ## rename / copy ----
+  message(if (is.null(output_dir)) "rename" else "copy", " files ...")
+  success <- rep(FALSE, length(files))
+  if (is.null(output_dir)) {
+    success[todo] <- file.rename(from = files[todo], to = to[todo])
+  } else {
+    dir.create(output_dir, showWarnings = FALSE, recursive = TRUE)
+    success[todo] <- file.copy(from = files[todo], to = to[todo])
+  }
+  invisible(data.frame(from = files, to = to, success = success))
+}
+
+
+#' Strip the device id prefix from file names
+#' @description
+#' Removes a device id used as prefix from file names that otherwise consist
+#' only of a time stamp. The new name is the last part of the file name,
+#' expected to be `YYYYMMDD_HHMMSS.<ext>`. Folders named `extracted` are
+#' skipped.
+#'
+#' @details
+#' Use with caution. Files whose name does not end in `YYYYMMDD_HHMMSS.<ext>`
+#' are left untouched, and the function stops if two files would end up with
+#' the same name. If unsure, set `.simulate = TRUE` to preview the changes.
+#' Note, folders named 'extracted' are skipped!
 #'
 #' @param input_dir input folder
-#' @param recursive boolean
-#' @param pattern file pattern
-#' @param ignore.case boolean
-#' @param .simulate boolean
+#' @param recursive Logical. Search `input_dir` recursively?
+#' @param pattern Regular expression of the file names to process, defaults to
+#'   `".WAV"`.
+#' @param ignore.case Logical. Ignore case in `pattern`?
+#' @param .simulate Logical. Only show the planned renaming?
+#' @return Invisibly, a data frame with the columns `old` and `new`.
+#' @examples
+#' \dontrun{
+#' strip_device_id("Path_to_Files", .simulate = TRUE)
+#' }
 #' @export
 #'
 strip_device_id <- function(input_dir, pattern = ".WAV", recursive = T, ignore.case = T, .simulate = F) {
@@ -97,37 +137,51 @@ strip_device_id <- function(input_dir, pattern = ".WAV", recursive = T, ignore.c
   wave_files <- wave_files[!grepl("extracted/", wave_files)]
 
   ## prompt a warning if path is HOME
-  if (tools::file_path_as_absolute(input_dir) == path.expand("~")) {
-    message("You probably run strip_device_id() by mistake on the entire Home directoy. Check input_dir carefully\n",
-            "Current directory set to: ", input_dir, '\n')
-    answer <- readline("\nProceed now? [yes/no]: ")
-    answer <- tolower(trimws(answer))
-    if (answer == 'no') {
+  if (normalizePath(input_dir) == normalizePath("~")) {
+    message("You probably run strip_device_id() by mistake on the entire Home directory. ",
+            "Check input_dir carefully\nCurrent directory set to: ", input_dir)
+    if (!interactive()) stop("Processing skipped (non-interactive session)")
+    answer <- tolower(trimws(readline("\nProceed now? [yes/no]: ")))
+    if (answer == "no") {
       stop("Processing skipped")
-    } else if (answer == 'yes') {
-      message('Processing continues\n')
+    } else if (answer == "yes") {
+      message("Processing continues\n")
     } else {
-      stop(answer, ' is not an expected answer. Quit')
+      stop(answer, " is not an expected answer. Quit")
     }
   }
+  if (length(wave_files) == 0) {
+    message("No files found")
+    return(invisible(NULL))
+  }
 
-  ## Retrieve date & time
-  files_new <- substr(wave_files, nchar(wave_files) - 14 - nchar(pattern), nchar(wave_files))
+  ## Retrieve date & time: keep the last 'YYYYMMDD_HHMMSS.<ext>' of the file name
+  old <- basename(wave_files)
+  keep_n <- 15 + 1 + nchar(tools::file_ext(old))
+  new <- substr(old, nchar(old) - keep_n + 1, nchar(old))
+  valid <- grepl("^[0-9]{8}_[0-9]{6}\\.[^.]+$", new)
+  if (any(!valid)) warning(sum(!valid), " file(s) do not end in YYYYMMDD_HHMMSS.<ext> and are skipped.")
+  new[!valid] <- old[!valid]
+
+  to      <- file.path(dirname(wave_files), new)
+  changed <- old != new
+  ## two files must never end up with the same name
+  conflict <- changed & (duplicated(to) | duplicated(to, fromLast = TRUE) | file.exists(to))
+  plan <- data.frame(old = old, new = new)[changed, , drop = FALSE]
 
   if (isTRUE(.simulate)) {
-    cat("Preview of file renaming!")
-    x <- data.frame(old = basename(wave_files),
-                    new = files_new)
-    utils::head(x)
-  } else {
-    ## compare strings
-    if (all(identical(basename(wave_files), files_new))) {
-      cat("Files already named correctly!")
-    } else {
-      x <- file.rename(from = file.path(dirname(wave_files), basename(wave_files)),
-                       to = file.path(dirname(wave_files), files_new))
-    }
+    cat("Preview of file renaming!\n")
+    plan[["conflict"]] <- conflict[changed]
+    print(plan, row.names = FALSE)
+    return(invisible(plan))
   }
+  if (any(conflict)) stop(sum(conflict), " file(s) would overwrite another file. Use .simulate = TRUE to inspect.")
+  if (!any(changed)) {
+    message("Files already named correctly!")
+    return(invisible(plan))
+  }
+  file.rename(from = wave_files[changed], to = to[changed])
+  invisible(plan)
 }
 
 #' read audacity labels
@@ -178,117 +232,109 @@ read_audacity <- function(path, pattern = c('BirdNET.results.txt', 'BirdNET.labe
 split_species_names <- function(x, model = c('BirdNET v2.4', 'BirdNET v3.0', 'Perch v2')) {
   model <- match.arg(model)
   if (model %in% c('BirdNET v2.4', 'BirdNET v3.0')) {
-    parts <- strsplit(x, "_")
-    df <- as.data.frame(do.call(rbind, parts), stringsAsFactors = FALSE)
-    names(df) <- c("scientific_name", "common_name")
+    parts <- stringr::str_split_fixed(x, "_", n = 2)
+    df <- data.frame(scientific_name = parts[, 1],
+                     common_name = parts[, 2],
+                     stringsAsFactors = FALSE)
   } else if (model == 'Perch v2') {
-    slist <- read_birdnet_slist(.cached = T, model = model)[,c("name_scientific", "name_de")]
+    slist <- read_birdnet_slist(.cached = TRUE, model = model)[, c("name_scientific", "name_de")]
     names(slist) <- c("scientific_name", "common_name")
-    df <- dplyr::left_join(
-      data.frame(scientific_name = x),
-      slist,
-      by = 'scientific_name')
+    ## one row per name, otherwise the join could return more rows than `x`
+    slist <- slist[!duplicated(slist[["scientific_name"]]), ]
+    df <- dplyr::left_join(data.frame(scientific_name = x), slist, by = 'scientific_name')
   }
   return(df)
 }
 
-#' Split wave files in 10 minute segments
+#' Split long wave files into 10 minute segments
+#'
 #' @description
-#' Split long wave files in segments and overwrite input files. For safety reasons,
-#' files are first saved to a directory \code{temp} before replacing the input.
+#' Splits recordings longer than 10 minutes into segments of 10 minutes. The
+#' segments are named after their start time (`YYYYMMDD_HHMMSS.WAV`), which is
+#' derived from the **beginning of the original file name** (which therefore
+#' must be `YYYYMMDD_HHMMSS...`), and are written to the folder of the original
+#' file. For safety the segments are first written to a folder `TempDir` in
+#' `path`, which is removed once all segments were copied successfully.
 #'
+#' @details
+#' Recordings of 10 minutes or less are left untouched. The original file is
+#' only replaced if a segment has exactly the same name; otherwise it is kept
+#' next to the segments. Folders named `extracted` are skipped.
 #'
-#' @param path path
-#' @param pattern file format, .wav or .mp3
+#' @param path Directory to search (recursively).
+#' @param pattern File format. Only `.wav` is supported.
+#'
+#' @return Invisibly, a character vector with the paths of the segments written.
 #' @export
 #'
-split_waves <- function(path, pattern = c('.wav', '.mp3')) {
+#' @examples
+#' \dontrun{
+#' split_waves(system.file("extdata", "20211220_064253.wav", package = "MonitoR"))
+#' }
+split_waves <- function(path, pattern = c('.wav')) {
   pattern <- match.arg(pattern)
+  seg_len <- 600
+
   ## get input files
   waves <- list.files(path = path,
-                      pattern = pattern,
-                      ignore.case = T,
-                      recursive = T,
-                      full.names = T)
-
-  # Filter out any files from the folder "extracted"
+                      pattern = paste0("\\", pattern, "$"),
+                      ignore.case = TRUE,
+                      recursive = TRUE,
+                      full.names = TRUE)
+  ## filter out any files from the folder "extracted"
   waves <- waves[!grepl("extracted/", waves)]
 
-  ## check if recording length > 600
-  rec.length <- sapply(waves, function(wav) {
+  ## check recording length from the file headers
+  rec.length <- vapply(waves, function(wav) {
     audio <- tuneR::readWave(filename = wav, header = TRUE)
-    sec <- audio$samples / audio$sample.rate
-    return(sec)
+    audio$samples / audio$sample.rate
+  }, numeric(1))
+
+  long <- waves[rec.length > seg_len]
+  if (length(long) == 0) {
+    message('All ', length(waves), ' files at max ', seg_len, ' sec. Skip split waves.')
+    return(invisible(character(0)))
+  }
+  message('* ', length(long), ' audio file(s) to process')
+
+  ## create (clean) TempDir
+  TempDir <- file.path(path, 'TempDir')
+  unlink(TempDir, recursive = TRUE)
+  dir.create(TempDir)
+
+  out <- lapply(long, function(wav) {
+    message('* Process ', basename(wav))
+    sec <- rec.length[[wav]]
+
+    ## segment borders (unique: last one may equal the duration)
+    breaks <- unique(c(seq(from = 0, to = sec, by = seg_len), sec))
+
+    ## start time of the recording from the file name
+    t0 <- as.POSIXct(substr(basename(wav), 1, 15), format = "%Y%m%d_%H%M%S", tz = "UTC")
+    if (is.na(t0)) {
+      warning(basename(wav), ": file name does not start with YYYYMMDD_HHMMSS. Skipped.")
+      return(character(0))
+    }
+
+    seg <- data.frame(from = utils::head(breaks, -1), to = breaks[-1])
+    seg$new.name <- paste0(format(t0 + seg$from, "%Y%m%d_%H%M%S"), toupper(pattern))
+
+    for (i in seq_len(nrow(seg))) {
+      audio <- tuneR::readWave(filename = wav, from = seg$from[i], to = seg$to[i], units = "seconds")
+      suppressWarnings(tuneR::writeWave(audio, filename = file.path(TempDir, seg$new.name[i])))
+      rm(audio)
+      gc(full = TRUE, verbose = FALSE)
+    }
+
+    ## copy from TempDir back to the folder of the original file
+    target <- file.path(dirname(wav), seg$new.name)
+    ok <- file.copy(from = file.path(TempDir, seg$new.name), to = target, overwrite = TRUE)
+    if (!all(ok)) stop("Could not copy all segments of ", basename(wav), " from ", TempDir)
+    target
   })
 
-  if (all(rec.length <= 600)) {
-    message('All ', length(waves), ' files at max 600 sec. Skip split waves.')
-  } else {
-
-    if (interactive()) message('* ', length(waves), ' audio files to process\n')
-
-    ## create TempDir
-    TempDir <- file.path(path, 'TempDir')
-    dir.create(TempDir, showWarnings = T)
-
-    out <- lapply(1:length(waves), function(x) {
-      message('* Process ', basename(waves[x]), '\n')
-
-      ## read header of waves
-      audio <- tuneR::readWave(filename = waves[x], header = TRUE)
-      ## estimate length in seconds
-      sec <- audio$samples / audio$sample.rate
-      ## define breaks to write audio chunks (keep unique) if
-      ## last is identical to duration
-      breaks <- unique(c(seq(from = 0, to = sec, by = 600), sec))
-      ## get time from file name
-      head <- lubridate::make_datetime(
-        year = as.numeric(substr(basename(waves[x]), 1, 4)),
-        month = as.numeric(substr(basename(waves[x]), 5, 6)),
-        day = as.numeric(substr(basename(waves[x]), 7, 8)),
-        hour = as.numeric(substr(basename(waves[x]), 10, 11)),
-        min =  as.numeric(substr(basename(waves[x]), 12, 13)),
-        sec = as.numeric(substr(basename(waves[x]), 14, 15)))
-
-      ## define segments
-      df <- data.frame(
-        ctime = head,
-        from = breaks[1:(length(breaks) - 1)],
-        to = breaks[-1],
-        seconds = diff(breaks),
-        file = basename(waves[x]),
-        path = path,
-        TempDir = TempDir)
-
-      ## adjust times for date_time label as header
-      if (nrow(df) > 1) {
-        for (i in 2:nrow(df)) {
-          df[i, "ctime"] <- df[i - 1, "ctime"] + df[i - 1, "seconds"]
-        }
-      }
-
-      ## create file names based on ctime of recordings
-      df[["new.name"]] <- paste0(format(df[["ctime"]], "%Y%m%d_%H%M%S"),toupper(pattern))
-
-      message("extract segments")
-      silent <- lapply(1:nrow(df), function(i) {
-        ## read audio
-        audio <- tuneR::readWave(filename = waves[x],
-                                 from = df[i, "from"],
-                                 to = df[i, "to"],
-                                 units = "seconds")
-        #suppressWarnings(tuneR::writeWave(audio, filename = file.path(path, df[i, "new.name"])))
-        suppressWarnings(tuneR::writeWave(audio, filename = file.path(TempDir, df[i, "new.name"])))
-        rm(audio)
-        gc(full = T, verbose = F)
-      })
-      ## copy from TempDir back to path
-      file.copy(from = file.path(df[["TempDir"]], df[["new.name"]]),
-                to = file.path(df[["path"]], df[["new.name"]]),
-                overwrite = T)
-    })
-    unlink(TempDir, recursive = T)
-  }
+  unlink(TempDir, recursive = TRUE)
+  invisible(unlist(out))
 }
 
 #' Interactively check, load and optionally install missing R packages
@@ -322,10 +368,18 @@ split_waves <- function(path, pattern = c('.wav', '.mp3')) {
   invisible(lapply(pkgs_available, library, character.only = TRUE))
 }
 
-#' Filter label.txt based on matches with slist
+#' Filter Audacity label files by a species list
 #'
+#' @description
+#' Keeps only the labels whose taxon is part of `slist` and **overwrites** the
+#' label files (`BirdNET.labels.txt` / `Perch.labels.txt`) found below `path`.
+#' A label is kept if it equals a German name of `slist` or starts with one
+#' followed by a blank (e.g. a trailing score).
+#'
+#' @inheritParams birdNET_process model
 #' @inheritParams birdNET_select
-#'
+#' @return Invisibly, a list with the paths of the files processed.
+#' @keywords internal
 filter_audacity_labels <- function(path, model, slist) {
 
   label <- Taxon <- NA
@@ -364,89 +418,80 @@ filter_audacity_labels <- function(path, model, slist) {
 }
 
 #' Read and format BirdNET.xlsx
-#' @param file file
-#' @inheritParams birdNET_process
+#'
+#' @description
+#' Reads the sheets `Records` and `Meta` of a workbook (12 or 13 columns in
+#' `Records`), recodes the verification, adds the metadata and keeps taxa with
+#' at least one verified true positive.
+#'
+#' @param file Path to the workbook.
+#' @inheritParams birdNET_process model
+#'
+#' @return A data frame with `Taxon`, `T1`, `Verification` (`"T"`, `"F"` or
+#'   `NA`), `Score` and the metadata columns.
 #' @keywords internal
 .read_results <- function(file, model) {
 
-  Min_conf <- Overlap <- Sensitivity <- Hz <- Sleep <- Rec <- Verification <-
-    Taxon <- Gain <- Slist <- NA
+  Verification <- Taxon <- Slist <- Gain <- NULL
 
-  cols <- readxl::read_xlsx(file, n_max = 0)
-
-  if (length(cols) == 12) {
-    data <- suppressWarnings(readxl::read_xlsx(
-      path = file,
-      sheet = 'Records',
-      col_types = c(
-        'text',    #Taxon
-        'text',    #Detector
-        'text',    #ID
-        'date',    #T1
-        'date',    #T2
-        'numeric', #Score
-        'text',    #Verification
-        'text',    #Correction
-        'text',    #Quality
-        'text',    #Comment
-        'date',    #T0
-        'text'     #File
-      ))) |>
-      dplyr::mutate(Verification = dplyr::case_when(
-        tolower(Verification) %in% c("t", "true", "true postive") ~ 'T',
-        tolower(Verification) %in% c("f", "false", "false postive") ~ 'F')) |>
-      dplyr::select(c("Taxon", "T1", "Verification", "Score"))
-  } else if (length(cols) == 13) {
-    data <- suppressWarnings(readxl::read_xlsx(
-      path = file,
-      sheet = 'Records',
-      col_types = c(
-        'text',    #Taxon
-        'text',    #Detector
-        'text',    #ID
-        'date',    #T1
-        'date',    #T2
-        'numeric', #Score
-        'text',    #Verification
-        'text',    #Correction
-        'text',    #Quality
-        'text',    #Comment
-        'date',    #T0
-        'text',    #File
-        'text'     #png
-      ))) |>
-      dplyr::mutate(Verification = dplyr::case_when(
-        tolower(Verification) %in% c("t", "true", "true postive") ~ 'T',
-        tolower(Verification) %in% c("f", "false", "false postive") ~ 'F')) |>
-      dplyr::select(c("Taxon", "T1", "Verification", "Score"))
+  n_cols <- length(readxl::read_xlsx(file, sheet = 'Records', n_max = 0))
+  col_types <- c('text',    # Taxon
+                 'text',    # Detector
+                 'text',    # ID
+                 'date',    # T1
+                 'date',    # T2
+                 'numeric', # Score
+                 'text',    # Verification
+                 'text',    # Correction
+                 'text',    # Quality
+                 'text',    # Comment
+                 'date',    # T0
+                 'text')    # File
+  if (n_cols == 13) {
+    col_types <- c(col_types, 'text')  # png
+  } else if (n_cols != 12) {
+    stop(basename(file), ": expected 12 or 13 columns in sheet 'Records', found ", n_cols)
   }
 
+  data <- suppressWarnings(readxl::read_xlsx(path = file, sheet = 'Records', col_types = col_types)) |>
+    ## 'postive' (sic) is kept as the workbooks contain the typo
+    dplyr::mutate(Verification = dplyr::case_when(
+      tolower(Verification) %in% c("t", "true", "true positive", "true postive")   ~ 'T',
+      tolower(Verification) %in% c("f", "false", "false positive", "false postive") ~ 'F')) |>
+    dplyr::select(c("Taxon", "T1", "Verification", "Score"))
+
   meta <- readxl::read_xlsx(path = file, sheet = "Meta")
-
-  params <- c('Min_conf', 'Overlap','Sensitivity', 'Hz', 'Sleep', 'Rec', 'Gain')
-  for (param in params) if(!param %in% names(meta)) meta[[param]] <- NA
-
-  data <- cbind(data, meta) |>
-    ## format vars
+  for (param in c('Min_conf', 'Overlap', 'Sensitivity', 'Hz', 'Sleep', 'Rec', 'Gain', 'Slist')) {
+    if (!param %in% names(meta)) meta[[param]] <- NA
+  }
+  meta <- meta |>
     dplyr::mutate(
-      Min_conf    = ifelse(!is.na(Min_conf),    as.numeric(Min_conf),    NA),
-      Overlap     = ifelse(!is.na(Overlap),     as.numeric(Overlap),     NA),
-      Sensitivity = ifelse(!is.na(Sensitivity), as.numeric(Sensitivity), NA),
-      Hz          = ifelse(!is.na(Hz),          as.numeric(Hz),          NA),
-      Gain        = ifelse(!is.na(Gain),        as.character(Gain),      NA),
-      Sleep       = ifelse(!is.na(Sleep),       as.numeric(Sleep),       NA),
-      Rec         = ifelse(!is.na(Rec),         as.numeric(Rec),         NA),
-      Slist       = ifelse(!is.na(Slist),       as.character(Slist),     model))
+      dplyr::across(dplyr::all_of(c('Min_conf', 'Overlap', 'Sensitivity', 'Hz', 'Sleep', 'Rec')), as.numeric),
+      Gain  = as.character(Gain),
+      Slist = dplyr::coalesce(as.character(Slist), model))
+
+  if (nrow(data) == 0) return(data)
+  data <- cbind(data, meta)
 
   ## select taxa with at least one verified record
-  data_subset <- dplyr::filter(data, Verification == 'T')
-  taxa <- unique(data_subset[["Taxon"]])
-  data <- dplyr::filter(data, Taxon %in% taxa)
-  return(data)
+  taxa <- unique(data[["Taxon"]][data[["Verification"]] %in% 'T'])
+  dplyr::filter(data, Taxon %in% taxa)
 }
 
-#' Export plots
-#'#' @inheritParams birdNET_process
+#' Export plots of a taxon
+#'
+#' @description
+#' Saves a heatmap and an activity plot of one taxon as jpg to
+#' `<path>/<Taxon>/`.
+#'
+#' @param df Data frame of the records of a **single** taxon (columns `Taxon`,
+#'   `T1`, `Verification`, `Location`, `Lat`, `Lon`).
+#' @param path Directory in which the taxon folder is created.
+#' @param overwrite Logical. Re-create plots that already exist?
+#' @param lang Language of the plots, `'de'` or `'en'`.
+#' @inheritParams birdNET_process
+#' @return A data frame with the columns `p1` (heatmap) and `p2` (activity
+#'   plot) holding the file paths.
 #' @keywords internal
 .export_plots <- function(
     df,
@@ -457,63 +502,49 @@ filter_audacity_labels <- function(path, model, slist) {
 
   model <- match.arg(model)
 
-  Taxon <- unique(df[["Taxon"]])
+  Taxon    <- unique(df[["Taxon"]])
   Location <- unique(df[["Location"]])
-  Lat <- unique(df[["Lat"]])
-  Lon <- unique(df[["Lon"]])
+  Lat      <- unique(df[["Lat"]])
+  Lon      <- unique(df[["Lon"]])
   T1 <- format(as.Date(min(df[["T1"]])), "%Y%m%d")
   T2 <- format(as.Date(max(df[["T1"]])), "%Y%m%d")
 
-  plot_dir <- file.path(path, Taxon)
-  dir.create(plot_dir, showWarnings = F)
+  plot_dir <- file.path(path, .safe_name(Taxon))
+  dir.create(plot_dir, showWarnings = FALSE, recursive = TRUE)
 
-  p1      <- birdNET_heatmap(db = df, taxon = Taxon, .location = Location, .lat = Lat, .lon = Lon, lang = lang, model = model)
-  p1_name <- trimws(paste0(Taxon, '_', T1, '_', T2, '_', round(Lat,4), '_', round(Lon,4), '_heatmap.jpg'))
-  if (isFALSE(overwrite) & !file.exists(file.path(plot_dir, p1_name))) {
-    ggplot2::ggsave(plot     = p1,
-                    device   = 'jpg',
-                    width    = 1200,
-                    height   = 800,
-                    units    = 'px',
-                    dpi      = 150,
-                    filename = file.path(plot_dir, p1_name))
+  save_plot <- function(plot_fun, suffix) {
+    file <- file.path(plot_dir, .safe_name(
+      paste0(Taxon, '_', T1, '_', T2, '_', round(Lat, 4), '_', round(Lon, 4), '_', suffix, '.jpg')))
+    if (isTRUE(overwrite) || !file.exists(file)) {
+      p <- plot_fun(db = df, taxon = Taxon, .location = Location, .lat = Lat, .lon = Lon,
+                    lang = lang, model = model)
+      ggplot2::ggsave(plot = p, device = 'jpg', width = 1200, height = 800,
+                      units = 'px', dpi = 150, filename = file)
+    }
+    file
   }
 
-  p2      <- birdNET_graph(db = df, taxon = Taxon, .location = Location, .lat = Lat, .lon = Lon, lang = lang, model = model)
-  p2_name <- trimws(paste0(Taxon, '_', T1, '_', T2, '_', round(Lat,4), '_', round(Lon,4), '_graph.jpg'))
-  if (isFALSE(overwrite) & !file.exists(file.path(plot_dir, p2_name))) {
-    ggplot2::ggsave(
-      plot     = p2,
-      device   = 'jpg',
-      width    = 1200,
-      height   = 800,
-      units    = 'px',
-      dpi      = 150,
-      filename = file.path(plot_dir, p2_name))
-  }
-
-
-  return(data.frame(p1 = file.path(plot_dir, p1_name),
-                    p2 = file.path(plot_dir, p2_name)))
+  data.frame(p1 = save_plot(birdNET_heatmap, "heatmap"),
+             p2 = save_plot(birdNET_graph,   "graph"))
 }
 
-#' Auxiliary function:
-#' Rename files created running BirdNET-Analyzer (GUI) with the correct prefix based on the selected model
+#' Rename results files written by the BirdNET-Analyzer GUI
 #'
 #' @description
-#' BirdNET-Analyzer (GUI) outputs results as BirdNET.results.txt irrespective of the choosen classifier.
-#' For compatability with MonitoR functions files are renamed accordingly.
+#' BirdNET-Analyzer (GUI) outputs results as `BirdNET.results.txt` irrespective
+#' of the chosen classifier. For compatibility with MonitoR functions the files
+#' are renamed (or copied) accordingly.
 #'
+#' @param path Directory to search (recursively).
+#' @param out Optional output folder. If given, files are copied (keeping the
+#'   sub-folder structure) instead of renamed.
+#' @param pattern Regular expression of the file names to rename.
+#' @param replacement Replacement for `pattern`.
+#' @param exclude Regular expression of paths to exclude. Defaults to `'temp'`,
+#'   which matches anywhere in the relative path.
+#'
+#' @return Invisibly, a logical vector indicating success per file.
 #' @keywords internal
-#'
-#' @param path path
-#' @param out optional output folder
-#' @param pattern pattern
-#' @param replacement replacement
-#' @param exclude folder to exclude
-#'
-#'
-#'
 .rename_BirdNET.results <- function(
     path,
     out = NULL,
@@ -521,23 +552,31 @@ filter_audacity_labels <- function(path, model, slist) {
     replacement = 'Perch.results.txt',
     exclude = 'temp') {
 
-  from <- NA
-
-
-  files <- list.files(path = path, pattern = pattern, full.names = F, recursive = T)
-  if (!is.null(exclude))  files <- files[!grepl(exclude, files)]
-
-  df <- data.frame(from = files) |>
-          dplyr::mutate(to = stringr::str_replace(from, pattern = pattern, replacement = replacement))
+  files <- list.files(path = path, pattern = pattern, full.names = FALSE, recursive = TRUE)
+  if (!is.null(exclude)) files <- files[!grepl(exclude, files)]
+  to <- sub(pattern, replacement, files)
 
   if (is.null(out)) {
-    invisible(file.rename(from = file.path(path, df[["from"]]), to = file.path(path, df[["to"]])))
-  } else if (!is.null(out)) {
-    invisible(file.copy(from = file.path(path, df[["from"]]), to = file.path(out, df[["to"]])))
+    ok <- file.rename(from = file.path(path, files), to = file.path(path, to))
+  } else {
+    ## sub-folders of the targets must exist
+    for (d in unique(dirname(file.path(out, to)))) dir.create(d, showWarnings = FALSE, recursive = TRUE)
+    ok <- file.copy(from = file.path(path, files), to = file.path(out, to))
   }
+  invisible(ok)
 }
 
-## NEU -------------------------------------------------------------------------
+## Internal helpers --------------------------------------------------------------
+#' Name of the results workbook of a model
+#' @noRd
+.birdnet_xlsx <- function(model) {
+  switch(model,
+         'BirdNET v2.4' = 'BirdNET.xlsx',
+         'BirdNET v3.0' = 'BirdNET.xlsx',
+         'Perch v2'     = 'Perch.xlsx',
+         stop("No standard workbook name for model '", model, "'. Supply the xlsx file itself."))
+}
+
 .birdnet_results_file <- function(wave_files, model) {
   suffix <- switch(model,
                    'BirdNET v2.4' = 'BirdNET.results.txt',
@@ -579,3 +618,6 @@ filter_audacity_labels <- function(path, model, slist) {
   readr::write_delim(out, file, delim = "\t", quote = "none", col_names = FALSE)
   invisible(file)
 }
+#' Make a string safe to be used as file name
+#' @noRd
+.safe_name <- function(x) gsub("[/\\\\:*?\"<>|]", "_", trimws(x))

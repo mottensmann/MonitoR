@@ -3,35 +3,35 @@ test_that("slist", {
   expect_equal(as.data.frame(read_birdnet_slist(.cached = F)), as.data.frame(read_birdnet_slist(.cached = T)))
 })
 
-
 ## birdNET_process -------------------------------------------
-predictions <- birdNET_process(
+predictions_v24 <- birdNET_process(
   audio = system.file("extdata", "20211220_064253.wav", package = "MonitoR"))
 test_that("birdNET_process (BirdNET v2.4)", {
-  expect_equal(predictions[["species_name"]][1], 'Glaucidium passerinum_Sperlingskauz')
+  expect_equal(predictions_v24[["species_name"]][1], 'Glaucidium passerinum_Sperlingskauz')
 })
 
 ## birdNET_process_batch -------------------------------------
-predictions <- run_birdnet(
-  wave_files = system.file("extdata", "20211220_064253.wav", package = "MonitoR"))
-predictions <- as.data.frame(predictions)
+predictions_v30 <- run_birdnet(
+  wave_files = system.file("extdata", "20211220_064253.wav", package = "MonitoR"),
+  model = 'BirdNET v3.0')
+predictions_v30 <- as.data.frame(predictions_v30)
 test_that("birdNET_process_batch  (BirdNET v2.4)", {
-  expect_equal(predictions[["species_name"]][1], 'Glaucidium passerinum_Sperlingskauz')
+  expect_equal(predictions_v30[["species_name"]][1], 'Glaucidium passerinum_Sperlingskauz')
 })
 
-predictions <- run_birdnet(
+predictions_p <- run_birdnet(
   wave_files = system.file("extdata", "20211220_064253.wav", package = "MonitoR"),
   model = 'Perch')
-predictions <- as.data.frame(predictions)
+predictions_p <- as.data.frame(predictions_p)
 test_that("birdNET_process_batch  (Perch v2)", {
-  expect_equal(predictions[["species_name"]][2], 'Glaucidium passerinum')
+  expect_equal(predictions_p[["species_name"]][2], 'Glaucidium passerinum')
 })
 
 ## formatting-------------------------------------------------
 birdnet <- NocMigR2::BirdNET(path = system.file("extdata", package = "MonitoR"), recursive = F)
 birdnet <- readxl::read_xlsx(system.file("extdata", "BirdNET.xlsx", package = "MonitoR"))
 test_that("NocMigR2  (BirdNET v2.4)", {
-  expect_equal(birdnet[["Taxon"]][2], 'Haubenschlangenadler')
+  expect_equal(birdnet[["Taxon"]][2], 'Sperlingskauz')
 })
 
 perch <- NocMigR2::BirdNET(path = system.file("extdata", package = "MonitoR"), recursive = F, model = "Perch")

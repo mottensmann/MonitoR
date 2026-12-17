@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils.R
 \name{strip_device_id}
 \alias{strip_device_id}
-\title{Strip device used as prefix id from file names otherwise representing just a time-stamp.}
+\title{Strip the device id prefix from file names}
 \usage{
 strip_device_id(
   input_dir,
@@ -15,17 +15,32 @@ strip_device_id(
 \arguments{
 \item{input_dir}{input folder}
 
-\item{pattern}{file pattern}
+\item{pattern}{Regular expression of the file names to process, defaults to
+`".WAV"`.}
 
-\item{recursive}{boolean}
+\item{recursive}{Logical. Search `input_dir` recursively?}
 
-\item{ignore.case}{boolean}
+\item{ignore.case}{Logical. Ignore case in `pattern`?}
 
-\item{.simulate}{boolean}
+\item{.simulate}{Logical. Only show the planned renaming?}
+}
+\value{
+Invisibly, a data frame with the columns `old` and `new`.
 }
 \description{
-Retrieves timestamps from file names, expecting format YYYMMDD_HHMMSS as the sub-fix.
+Removes a device id used as prefix from file names that otherwise consist
+only of a time stamp. The new name is the last part of the file name,
+expected to be `YYYYMMDD_HHMMSS.<ext>`. Folders named `extracted` are
+skipped.
 }
 \details{
-Use with caution as the functions simply retrieves the last 14 characters of the file name. If unsure set \code{.simulate = TRUE}. Folders named 'extracted' are skipped!
+Use with caution. Files whose name does not end in `YYYYMMDD_HHMMSS.<ext>`
+are left untouched, and the function stops if two files would end up with
+the same name. If unsure, set `.simulate = TRUE` to preview the changes.
+Note, folders named 'extracted' are skipped!
+}
+\examples{
+\dontrun{
+strip_device_id("Path_to_Files", .simulate = TRUE)
+}
 }
