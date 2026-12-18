@@ -243,6 +243,9 @@ write_birdnet_slist <- function(
 
 #' Filter BirdNET selection tables by species
 #'
+#' @description
+#' Currently used to filter with respect to the [ornitho](ornitho.de) reference list. A small number of taxa do not match with BirdNET v3.0 ("Alpenbirkenzeisig", "Taigabirkenzeisig", "Polarbirkenzeisig","Pazifikpieper","Mongolenregenpfeifer","Graukopf-Purpurhuhn","Stejnegerschwarzkehlchen"). These are ignored!
+#'
 #' @param path path to results
 #' @param slist path to custom species list
 #' @inheritParams birdNET_process
@@ -271,7 +274,14 @@ birdNET_select <- function(
   mlist <- read_birdnet_slist(.cached = T, model = model)
   slist <- readr::read_delim(slist, delim = "_", col_names = c('name_scientific', 'name_de'), show_col_types = F)
   slist[['name']] <- paste0(slist[["name_scientific"]], '_', slist[["name_de"]])
-  names_not_matched <- slist[["name"]][!slist[["name"]] %in% mlist[["name"]]]
+  names_not_matched <- slist[["name_de"]][!slist[["name_de"]] %in% mlist[["name_de"]]]
+
+  vec <- c( "Alpenbirkenzeisig", "Taigabirkenzeisig", "Polarbirkenzeisig",
+            "Pazifikpieper", "Mongolenregenpfeifer",  "Graukopf-Purpurhuhn",
+            "Stejnegerschwarzkehlchen")
+
+  if (all.equal(names_not_matched, vec)) names_not_matched <- character()
+
   if (length(names_not_matched)) warning('Not all species names found in model', model)
 
   ## read and filter Records

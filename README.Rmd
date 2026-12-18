@@ -36,6 +36,12 @@ Load the package once installed:
 library(MonitoR)
 ```
 
+### Updating to `BirdNET v3.0`
+
+Moving from v2.4 to v3.0 brings the following changes to species lists:
+* `11725` *vs* `6522` classes (+5203)
+* Updated taxonomy (e.g. now only *Acanthis flammea* vs.*Acanthis cabaret*, *Acanthis flammea* & *Acanthis hornemanni*), *Astur gentilis* instead of *Accipiter gentilis* etc. 
+
 ## `Shiny-App`
 ### `PAM`
 

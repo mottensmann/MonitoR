@@ -21,5 +21,5 @@ birdNET_select(
 \item{.filter_labels}{boolean}
 }
 \description{
-Filter BirdNET selection tables by species
+Currently used to filter with respect to the [ornitho](ornitho.de) reference list. A small number of taxa do not match with BirdNET v3.0 ("Alpenbirkenzeisig", "Taigabirkenzeisig", "Polarbirkenzeisig","Pazifikpieper","Mongolenregenpfeifer","Graukopf-Purpurhuhn","Stejnegerschwarzkehlchen"). These are ignored!
 }

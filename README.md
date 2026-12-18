@@ -16,7 +16,7 @@ models **BirdNET v2.4**, **BirdNET v3.0** and **Perch v2**.
 To install the package, use [pak](https://github.com/r-lib/pak):
 
 ``` r
-if (!"pak" %in% installed.packages()) install.packages("pak")
+if (!'pak' %in% installed.packages()) install.packages("pak")
 pak::pak("mottensmann/MonitoR", dependencies = TRUE)
 ```
 
@@ -25,6 +25,14 @@ Load the package once installed:
 ``` r
 library(MonitoR)
 ```
+
+### Updating to `BirdNET v3.0`
+
+Moving from v2.4 to v3.0 brings the following changes to species lists:
+\* `11725` *vs* `6522` classes (+5203) \* Updated taxonomy (e.g. now
+only *Acanthis flammea* vs.*Acanthis cabaret*, *Acanthis flammea* &
+*Acanthis hornemanni*), *Astur gentilis* instead of *Accipiter gentilis*
+etc.
 
 ## `Shiny-App`
 
@@ -43,7 +51,7 @@ The screenshots below provide an overview of the Shiny-App layout.
 *Note: Screenshots show an earlier version of the app that has been
 further developed since then*.
 
-<img src="README_files/app1.png" width="1408" style="display: block; margin: auto;" /><img src="README_files/app2.png" width="512" style="display: block; margin: auto;" /><img src="README_files/app3.png" width="512" style="display: block; margin: auto;" /><img src="README_files/app4.png" width="512" style="display: block; margin: auto;" />
+<img src="README_files/app1.png" alt="" width="1408" style="display: block; margin: auto;" /><img src="README_files/app2.png" alt="" width="512" style="display: block; margin: auto;" /><img src="README_files/app3.png" alt="" width="512" style="display: block; margin: auto;" /><img src="README_files/app4.png" alt="" width="512" style="display: block; margin: auto;" />
 
 ### `NocMig`
 
@@ -72,8 +80,10 @@ images, with files named in sequential order. The function
 embedded timestamps of the meta-data (EXIF)
 
 ``` r
-rename_photo2datetime(input_dir = "Path2Files/", prefix = "YEAR_ID", output_dir = file.path(path,
-    "renamed"))
+rename_photo2datetime(
+  input_dir  = "Path2Files/", 
+  prefix     = 'YEAR_ID' , 
+  output_dir = file.path(path, 'renamed'))
 ```
 
 ## `RMarkdown Templates`
