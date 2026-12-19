@@ -204,7 +204,7 @@ results_backup <- function(dir_from, dir_to, gpkg_from, gpkg_to) {
 
   ## checks
   stopifnot(dir.exists(dir_from), dir.exists(dir_to), file.exists(gpkg_from))
-  from <- NA
+  from <- to <- NA
 
   files_from <- list.files(normalizePath(dir_from), recursive = T, full.names = T)
   files_to   <- list.files(normalizePath(dir_to),   recursive = T, full.names = T)
